@@ -1,0 +1,5 @@
+# SloNaCounter Bluetooth viewer
+
+SloNaCounter / SloNaCounterMulti のBluetooth閲覧・操作ページです。初回は本体Wi-Fiで設定してください。対応ブラウザ（Android Chrome、iPhone/iPadはBluefy）で開き、個体番号を入力して対象本体に接続します。暗号化されたBluetooth接続を使用し、端末からPINを求められた場合のみ本体Wi-Fi画面で確認したPINを入力してください。
+
+このリポジトリには公開閲覧ページだけを含みます。ファームウェア、秘密鍵、個体の登録台帳、遊技データは含まれません。閲覧ページは遊技データを外部へ送信する機能を持たず、Bluetoothで本体と直接通信します。初回のインターネット接続が必要です。スマートフォンでの実機検証は準備中です。

@@ -1,0 +1,567 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><link rel="manifest" href="manifest.webmanifest"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SloNaCounter Bluetooth</title><style>
+:root{color-scheme:dark;font:16px system-ui;background:var(--bg,#101820);color:var(--text,#edf6f7)}body{margin:0 auto;padding:14px;max-width:760px}h1{font-size:18px;margin:0}header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}button,select,input{font:inherit;color:inherit;background:var(--field,#1b2d36);border:1px solid var(--border,#51747a);border-radius:10px;min-height:44px;padding:7px 12px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--focus,#63e7ca);outline-offset:2px}#machine{width:100%;text-align:left;font-weight:700;margin-bottom:12px}.tiles,.small{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tiles button{min-width:0;padding:14px 5px}.tiles small{display:block;color:var(--muted,#b2c2ca);font-size:.72rem;margin-top:2px}.tiles strong{display:block;font-size:clamp(24px,8vw,62px);overflow-wrap:anywhere}.small{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}.small div{padding:8px;background:var(--field,#1b2d36);border-radius:8px;text-align:center}.small strong{display:block;font-size:25px}dialog{box-sizing:border-box;width:min(94vw,560px);max-height:90dvh;color:inherit;background:var(--dialog,#17242d);border:1px solid var(--border,#51747a);border-radius:12px;padding:16px}dialog::backdrop{background:#000a}dialog h2{font-size:19px;margin:0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}.stack{display:grid;gap:8px;margin-top:12px}.stack select,.stack input{box-sizing:border-box;width:100%}.muted{color:var(--muted,#b2c2ca)}.warn{color:var(--warning,#ffd178)}fieldset{min-width:0;border:1px solid var(--border,#51747a);border-radius:10px}label{display:block}pre{white-space:pre-wrap;word-break:break-all}.positive{color:var(--positive,#79ead3)}.negative{color:var(--negative,#ffc28e)}h3{font-size:16px}#channels label{display:grid;grid-template-columns:1fr minmax(120px,1fr);align-items:center;gap:8px;margin:7px 0}[hidden]{display:none!important}
+
+*{box-sizing:border-box}
+body{padding:14px;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));min-height:100vh;min-height:100dvh;overflow-wrap:anywhere}
+@media(display-mode:standalone){html,body{min-height:100%;min-height:100dvh}}
+header button{flex-shrink:0}#machine,#recordInfo,#stateMessage,#recordStatus{overflow-wrap:anywhere;min-width:0}
+dialog{overflow:auto;overscroll-behavior:contain;max-height:90vh;max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px));}
+dialog{
+ --safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);
+ --safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);
+ inset:var(--safe-top,0px) var(--safe-right,0px) var(--safe-bottom,0px) var(--safe-left,0px);
+ margin:auto;max-width:calc(100vw - var(--safe-left,0px) - var(--safe-right,0px) - 16px);
+}
+dialog form button{min-width:44px;min-height:44px}
+.stack input[type=checkbox]{width:auto;min-height:44px;padding:0;justify-self:start}
+#channels label,#learnOption{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;min-height:44px}
+#channels label:has(input[type=checkbox]),#learnOption{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#learnOption[hidden]{display:none}
+#channels select,#channels input:not([type=checkbox]),select{min-width:0;max-width:100%}.small strong{font-size:clamp(12px,5vw,25px);overflow-wrap:anywhere}
+@media(max-width:360px){body{padding-inline:max(9px,env(safe-area-inset-left)) max(9px,env(safe-area-inset-right))}dialog{padding:10px}fieldset{padding-inline:6px}.small div{padding:7px 4px}#channels label{grid-template-columns:minmax(0,1fr)}.row button{max-width:100%;white-space:normal}}
+body{max-width:1320px;padding:max(8px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));font-variant-numeric:tabular-nums}
+header{margin:0 0 5px}h1{color:var(--accent,#74ead4);letter-spacing:-.5px}#machine{width:auto;flex:1;margin:0;background:none;border:0;padding:2px 5px;font-size:clamp(13px,2.3vw,21px);text-align:center}
+#link,#next{font-size:13px;padding:4px 8px}#stateMessage,#uncertainWarning{margin:3px 0 7px;font-size:12px}
+#layout,#stats,#pads,#types{display:grid;gap:6px;min-width:0}
+#layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(255px,1fr) minmax(325px,1.18fr);height:calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#stats{grid-template-rows:1.25fr 1.12fr 1fr}
+.tiles,.small,#types{gap:5px;margin:0;text-align:center;font-size:clamp(12px,1.7vw,17px);padding:0;border:none;background:none}
+.tiles button,.small div,#types span{padding:3px;min-width:0;background:var(--panel,#12212b);color:var(--muted,#b4c9d6);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tiles button{background:var(--tile,#0c151b);border-color:var(--border,#315158);font-size:clamp(14px,2vw,19px)}
+.tiles strong{font-size:clamp(28px,min(9vw,8vh),76px);color:var(--hero,#bafff2);line-height:1.15;letter-spacing:-.045em}
+strong.negative{color:var(--negative,#ff818d)}strong.positive{color:var(--positive,#60e1c4)}
+#types{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#types strong{font-size:clamp(24px,min(7vw,6vh),55px);line-height:1.15}
+#types small{font-size:clamp(10px,1.5vw,15px);color:var(--muted,#bdced9)}
+.small div{font-size:clamp(11px,1.55vw,16px)}.small strong{color:var(--text,white);font-size:clamp(15px,min(4.8vw,4vh),35px)}
+#stats strong,#types small{max-width:100%;overflow-wrap:anywhere}
+#deck{display:flex;flex-direction:column;min-width:0;background:var(--deck,#0d171f);border:1px solid var(--border,#334753);border-radius:14px;padding:5px 8px;gap:5px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#caption{font-size:15px}#next{color:var(--accent,#96e7da);background:none;border:none}
+#plot,#bars,#pads{flex:1;min-height:0;width:100%}#plot{height:0}
+#bars{display:flex;gap:4px;align-items:stretch}
+#bars div{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;font-size:12px;min-width:0;gap:2px;overflow-wrap:anywhere}
+#bars i{width:100%;height:8%;border-radius:4px;background:currentColor}
+#pads{grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel,#12212b);border-radius:12px;padding:6px}
+.pad{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:2px;min-width:0}
+.pad label{display:block;background:var(--tile,#0c151b);border:1px solid var(--border,#315158);border-radius:7px;width:100%;text-align:center;padding:2px;line-height:1.15}
+.pad b{display:block;font:700 clamp(17px,3.3vw,29px) monospace;letter-spacing:.02em}
+.pad small{display:block;color:var(--muted,#cbd9df);font-size:12px}
+.pad button{padding:0;touch-action:manipulation}
+.pad .edit{background:var(--field,#1b2d36);border:1px solid var(--border,#51747a);border-radius:7px;color:var(--text,#fff);font-size:14px;font-weight:600;width:100%;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:32px}
+.keys{display:flex;align-items:center;justify-content:center;width:100%;gap:3px}
+.keys button,.swatch{width:clamp(40px,11vw,54px);height:clamp(40px,11vw,54px);min-height:40px;font-weight:700;font-size:24px;border-radius:50%;border:1px solid #ffffff47}
+.keys button:first-child{background:var(--field,#1b2d36);border-color:var(--border,#51747a);color:var(--text,#edf6f7);font-size:19px}
+.keys button:last-child,.swatch{background:var(--tone);box-shadow:inset 0 3px 4px #ffffff45,inset 0 -4px 4px #0004,0 2px 2px #100d17}
+.keys button:active{transform:translateY(2px)}
+#foot,#notice{font-size:11px;color:var(--muted,#a7bfca);text-align:center}#notice:empty{display:none}#notice,#editStatus{color:var(--warning,#ffd178)}
+#colors{display:flex;gap:8px;flex-wrap:wrap}.swatch[aria-pressed=true]{outline:3px solid var(--focus,#68efdb);outline-offset:1px}#choices label{padding:12px}
+@media(orientation:landscape) and (min-width:600px){
+ #layout{grid-template-columns:1.1fr 1fr;grid-template-rows:minmax(266px,1fr);height:calc(100dvh - 98px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .tiles strong{font-size:clamp(26px,min(6vw,10vh),76px)}.small strong{font-size:clamp(14px,2.5vw,34px)}
+}
+@media(max-height:480px) and (orientation:landscape){
+ header{margin:0}#stateMessage{margin:0 0 3px;font-size:10px}#layout{height:calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #deck{gap:2px;padding:2px 5px}#next{min-height:30px}#pads{padding:3px;gap:3px}.pad .edit{min-height:32px;font-size:12px}.pad b{font-size:17px}.pad small{font-size:11px}.keys button{width:40px;height:40px}
+}
+@media(max-width:360px){h1{font-size:14px}#link{font-size:11px}#pads{padding:3px;gap:2px}.keys{gap:1px}.keys button{width:38px;min-height:38px;height:38px}}
+@media(max-height:660px) and (orientation:portrait){
+ #layout{height:calc(100dvh - 81px);grid-template-rows:minmax(185px,1fr) minmax(276px,1.3fr)}
+ #deck{gap:2px;padding:2px 5px}#next{min-height:29px}#pads{gap:2px;padding:3px}
+ .pad .edit{min-height:28px;font-size:12px}.pad b{font-size:16px}.pad small{font-size:11px}
+ .tiles small{display:none}#stateMessage{font-size:10px;margin:2px 0}
+}
+@media(min-height:700px) and (orientation:portrait){
+ .pad b{font-size:22px}.pad small,#types small{font-size:14px}
+ .tiles strong{font-size:min(11vw,7vh)}#types strong{font-size:min(9vw,5vh)}
+ #types span{font-size:16px}.small div{font-size:clamp(12px,3.3vw,17px)}
+}
+@media(min-width:1000px){.pad .edit{font-size:18px}.pad small{font-size:16px}.keys{gap:14px}.keys button:last-child{width:70px;height:70px}}
+.pad .edit{touch-action:manipulation}.keys button:first-child{border-radius:10px}
+#bars div{overflow:hidden}#bars i{flex-shrink:1}
+
+.pad{grid-template-columns:minmax(0,1fr)}
+.pad .edit:active{border-color:white;box-shadow:inset 0 0 0 1px white}
+.pad .edit:focus-visible{outline-offset:0}
+@media(min-height:700px){.pad .edit{min-height:42px}}
+#editor{width:min(94vw,420px);color-scheme:inherit}
+#editor p{margin:12px 0 8px;font-size:14px}
+#editor p:empty{display:none}
+#editor .stack{font-size:14px}
+#editor input{font-size:16px}
+#editor #legacy{font-size:12px;color:var(--warning,#ffdc93)}
+#colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#colors .swatch{position:relative;min-height:44px;height:48px;width:100%;font-size:16px;border-radius:10px;padding:0}
+#colors .swatch[aria-pressed=true]{outline:2px solid var(--focus,#78f3db);outline-offset:2px}
+.swatch[aria-pressed=true]::after{content:'✓';font-size:13px;position:absolute;right:6px;top:5px}
+#editor>.row:last-child{margin-top:18px}
+#editor>.row:last-child button{flex:1;padding:5px;font-size:14px}
+#editSave{background:var(--accent,#79e4cd);color:var(--onaccent,#102126);font-weight:700}
+@media(orientation:landscape) and (max-height:480px){
+ #editor{width:min(94vw,580px);padding:8px 14px}
+ #editor .stack{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+ #editor input{max-width:50%}
+ #editor p{margin:4px 0}
+ #editor #legacy{display:inline}#editor p:has(+#legacy){display:inline-block;margin-right:8px}
+ #colors .swatch{min-height:35px;height:35px}
+ #editor>.row:last-child{margin-top:8px}
+}
+/* Always display up to the newest ten hits, including narrow landscape phones. */
+#bars{container-type:inline-size;gap:2px}
+#bars div{min-width:0;gap:1px;font-size:10px;line-height:1.1}
+#bars b,#bars small{display:block;white-space:nowrap;max-width:100%;font-size:10px;font-size:clamp(8px,2.6cqw,12px);letter-spacing:-.035em}
+#bars small{font-variant-numeric:tabular-nums;font-size:9px;font-size:clamp(7.5px,2.25cqw,12px)}
+#bars .award{color:var(--muted,#d6e8e3);font-size:clamp(8px,2.6cqw,12px);letter-spacing:-.035em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}#bars .award.ongoing{color:var(--warning,#ffd178)}#bars b,#bars small{flex-shrink:0}
+@media(min-width:1000px){#bars{gap:4px}}
+#library{border-bottom:1px solid var(--border,#315158);padding-bottom:12px;margin-bottom:12px}#shelf{display:grid;gap:6px;margin:8px 0}#shelf button{text-align:left;overflow-wrap:anywhere}#shelf button[aria-current]{color:var(--accent,#79e4cd);opacity:1;border-color:var(--accent,#79e4cd)}#shelfHint{font-size:14px;color:var(--muted,#b4c9d6)}#library h3{margin-bottom:4px}
+#quickStart{background:var(--accent,#75ead3);color:var(--onaccent,#092723);font-weight:700;min-height:50px}
+
+ header{position:relative}
+ header:has(#quickBox:not([hidden]))>:not(#quickBox){visibility:hidden}
+ #quickBox{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--bg,#101820);color:var(--accent,#75ead3)}
+ #quickStatus{font-size:14px}#quickDemo{flex-wrap:nowrap;gap:3px}
+ #quickBox:has(#quickDemo) #quickStatus{display:none}
+ #quickBox:has(#quickReview:not([hidden])) #quickDemo{display:none}
+ #quickSignalGroup[hidden],#quickIgnore[hidden],#bleSignalGroup[hidden],#bleLearnIgnore[hidden]{display:none!important}#quickDialog,#bleLearnDialog{max-height:90dvh;overflow:auto}#quickDialog{width:min(92vw,410px);margin:auto;border:1px solid var(--border,#48877f);border-radius:18px;padding:18px}
+ #quickDialog::backdrop{background:#030b10aa}
+ #quickTitle{display:block;font-size:19px;outline:none}
+ #quickDialog #quickChoices{margin:16px 0 10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #quickChoices button{padding:5px}#quickFoot{margin-top:14px}#quickFoot button{font-size:14px}
+ #quickStart{width:100%;margin:8px 0}#quickHint:not([hidden]){display:block}
+ @media(max-width:400px){#quickBox #quickDemo button,#quickBox #quickEnd{padding:4px 5px;font-size:12px}#quickDemo small{font-size:11px}}
+ 
+#quickChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+#quickChoices button{font-size:21px;font-weight:bold;min-height:54px;color:var(--negative,#ff878e);border-color:currentColor}
+#quickChoices [data-hit=R]{color:var(--blue,#82c6ff)}#quickChoices [data-hit=AT],#quickChoices [data-hit=RT],#quickTitle{color:var(--accent,#75ead3)}
+#quickEnd,#quickDemo button{font-size:13px;padding:4px 8px}#quickNote{color:var(--warning,#ffda94)}#quickHint{overflow-wrap:anywhere}
+
+html[data-theme=classic][data-mode=light]{--bg:#EAF7F4;--text:#173A3B;--field:#F6FFFC;--border:#8BAFA9;--focus:#147B69;--muted:#355B59;--dialog:#FFFFFF;--warning:#8B5200;--accent:#13796F;--positive:#13796F;--negative:#B3253D;--panel:#DDEFE9;--tile:#F7FFFC;--hero:#12675E;--deck:#F4FAF8;--onaccent:#FFFFFF;--blue:#1657A6;}
+html[data-theme=slate][data-mode=dark]{--bg:#141B27;--text:#F1F5F9;--field:#233449;--border:#455B76;--focus:#83B9FF;--muted:#BBCADC;--dialog:#1D2939;--warning:#F4C774;--accent:#83B9FF;--positive:#79E3C2;--negative:#FF99A5;--panel:#1D2939;--tile:#192434;--hero:#D1E8FF;--deck:#101B28;--onaccent:#152439;--blue:#9ACCFF;}
+html[data-theme=slate][data-mode=light]{--bg:#E9EFF6;--text:#162C45;--field:#FFFFFF;--border:#92A7BD;--focus:#1A56A8;--muted:#425B74;--dialog:#FFFFFF;--warning:#885300;--accent:#1A56A8;--positive:#13795F;--negative:#B32342;--panel:#DCE7F1;--tile:#FFFFFF;--hero:#1A56A8;--deck:#F8FBFF;--onaccent:#FFFFFF;--blue:#1A56A8;}
+html[data-theme=ivory][data-mode=dark]{--bg:#201C19;--text:#FFF3DF;--field:#372F29;--border:#716055;--focus:#F6C36B;--muted:#D5C8B0;--dialog:#2C2723;--warning:#F6C36B;--accent:#F6C36B;--positive:#A9DBA7;--negative:#FF9A97;--panel:#2C2723;--tile:#211B16;--hero:#F8DEA4;--deck:#2A221B;--onaccent:#302112;--blue:#9DCAF4;}
+html[data-theme=ivory][data-mode=light]{--bg:#F3EDE0;--text:#352A20;--field:#FFF9EC;--border:#AD9B81;--focus:#87510A;--muted:#62513D;--dialog:#FFF9EC;--warning:#87510A;--accent:#87510A;--positive:#246149;--negative:#B4263F;--panel:#EADFC9;--tile:#FFF9EC;--hero:#87510A;--deck:#FFFDF5;--onaccent:#FFFFFF;--blue:#205B92;}
+html[data-theme=amber][data-mode=dark]{--bg:#101314;--text:#F5F1DF;--field:#252A2B;--border:#69716E;--focus:#FFBF54;--muted:#C1C8C1;--dialog:#1B2022;--warning:#FFBF54;--accent:#FFBF54;--positive:#A4E2B2;--negative:#FF9995;--panel:#1B2022;--tile:#14191A;--hero:#FFBF54;--deck:#141819;--onaccent:#292015;--blue:#ABD6FF;}
+html[data-theme=amber][data-mode=light]{--bg:#F4F1E9;--text:#312B22;--field:#FFFDFA;--border:#A6977B;--focus:#865000;--muted:#615543;--dialog:#FFFDFA;--warning:#865000;--accent:#865000;--positive:#216645;--negative:#AD2840;--panel:#E9E3D6;--tile:#FFFDFA;--hero:#865000;--deck:#FFFDFA;--onaccent:#FFFFFF;--blue:#245D94;}
+html[data-theme=ice][data-mode=dark]{--bg:#0B1420;--text:#EDF6FC;--field:#1A2E42;--border:#48657A;--focus:#8BDCFF;--muted:#B7CAD9;--dialog:#142434;--warning:#FFD189;--accent:#8BDCFF;--positive:#77E6B9;--negative:#FF99A5;--panel:#142434;--tile:#11202E;--hero:#8BDCFF;--deck:#0D1A28;--onaccent:#142434;--blue:#9AD8FF;}
+html[data-theme=ice][data-mode=light]{--bg:#EDF4F9;--text:#183142;--field:#FFFFFF;--border:#8CA9BD;--focus:#145E88;--muted:#415F72;--dialog:#FFFFFF;--warning:#885300;--accent:#145E88;--positive:#186A55;--negative:#AF2741;--panel:#DCEAF3;--tile:#FFFFFF;--hero:#145E88;--deck:#F9FCFF;--onaccent:#FFFFFF;--blue:#145E88;}
+
+/* SloNa appearance: local visual preferences only */
+html[data-mode=light]{color-scheme:light;--hitB:#AD2840;--hitR:#1E5690;--hitAT:#12684F;--hitART:#6844A0;--hitRT:#865000;--grid:#BCCBD0;--grid-soft:#D2DBDF;--axis:#788F9B}
+html[data-mode=dark]{color-scheme:dark}
+html[data-theme=slate] .tiles button,html[data-theme=slate] .small div,html[data-theme=slate] #types span{border-radius:5px}
+html[data-theme=ivory] .tiles button,html[data-theme=ivory] .small div,html[data-theme=ivory] #types span{border-radius:4px;border:1px solid var(--border)}
+html[data-theme=amber] .tiles button,html[data-theme=amber] .small div,html[data-theme=amber] #types span,html[data-theme=ice] .tiles button,html[data-theme=ice] .small div,html[data-theme=ice] #types span{border-radius:3px;border:1px solid var(--border)}
+html[data-font=mono] #stats strong,html[data-font=mono] .pad b{font-family:ui-monospace,'SFMono-Regular',Consolas,monospace;letter-spacing:-.045em}
+html[data-font=segment] #current,html[data-font=segment] #net,html[data-font=segment] #games,html[data-font=segment] #types strong,html[data-font=segment] .pad b{font-family:'SloNa Segment',ui-monospace,monospace;font-weight:400;letter-spacing:-.025em}
+html[data-mode=light] .pad .edit:active{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}
+html[data-mode=light] a{color:var(--blue)}
+#appearance{margin:5px 0}#appearance label{display:block;font-size:14px}#appearance .stack{margin:8px 0}#appearance select{min-height:44px}#appearance small{display:block;color:var(--muted,#b2c2ca)}
+
+@font-face{font-family:"SloNa Segment";font-weight:400;src:url(data:font/woff;base64,d09GRgABAAAAAASIAAoAAAAACZAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRT1Ew2NtYXAAAAG8AAAAPAAAAEoAowDmZ2x5ZgAAAhgAAAF9AAAFRlk/oGloZWFkAAAA9AAAADYAAAA2MBER7GhoZWEAAAEsAAAAHwAAACQF3gIYaG10eAAAAZQAAAAoAAAAPCLOA+1sb2NhAAAB+AAAACAAAAAgCkALfG1heHAAAAFMAAAAGAAAACAAFwAsbmFtZQAAA5gAAADEAAAB17RcN6lwb3N0AAAEXAAAACkAAABAAKEAqgABAAAAAQAANzYEPl8PPPUAAwPoAAAAAOdQ5wUAAAAA51DnBQAZ/5wCPwNmAAAAAwACAAAAAAAAeJxjYGRgYG75n8XAwNTAIMkgx2TPABRBAfwAUOUC/AB4nGNgZGBg4GfQYmBnAAEmBjQAAAaxAER4nGNgZgpinMDAysDCQBgwInPsgQBIaTPYM7f8z2JgYG5hmIamXoGBAQDQOQWGAAB4nGNqYGBgamCQZGpgvA2hGUKhtCQ6n+EZgwbjFwY5EAaJAwBVdAvXeJxjYGBgYmBgYAZiESDJCKZZGMyANAcQguR0GSwZ7P//B7K0GQwgrP8X/58HquVggABeBm4GHgD38QmEAAAAAABGAGIAnQDZAQoBRQGKAbACAAJGAlICYwJ3AqN4nJVUsUrEQBCdSdQUYhGWECwMHOG4WMjBxpDmQK+29f4gWFsGG0kv+AP+gOGwEUSwsfQLzsLa0s465yTZ83YvaxLDscwOybw3b+Yd7MA+gHFiXsA27IINLhyAD8DigWsNhq5tjWxWnVhlTCkzi/E0jotXzHj9FFciMxUJ85iOI158cY6smK+CF8rivbjhswiIBn4AJy7jigughGXsrUqON8sBvd3sQemg5j6q61Wxwl3hPRGxyv2JLoHMv0Sd9UGVYz2qeuvE3aJu1yqVuMCkzmTVzqR+fqe0VrAsjg//0lPWUNfZdBOxf1+tmyjj1nEXehnjdz8GXGVi0mS5xETjhsbu61cdwNJ2ddjPYZpd1fpMv7MdfqsUaFd9KCn998zrOV/2mzxv2QCEYHkHbxDQBMANYz9IJklyQ3kPM1zgJ3EUzDyO51Rqjo/iSw/ecWHclv8bLHTCKIz8yHd8L09y+mFWnjl5R/Wso3Mso2/1Tk3StLlExXX6A3LZNMMAAAB4nJ2NMQrCQBBFXzQoWlhaqay9Ad2AKHgGBVNYbxFCYJNANK1X8QQey3s4xhVURNCBGd7/n88AXY543MajX9/bNGiLunOTAUPHPiOWjlvi7yT1/I44E/aOG/Q4OW6y4OzYZ8XFcYuFN45ssTZqU6ZJmhurojjJ4vywjZPKmrIOH5mL9FTPZ1qHn4vqSzNwGRGWgjUGxYaSlEQ2F23FiYhFZ3JzDmxrVUlieG6+915bmqnsnJlcTfjTR/Xnz+C1dwWEdVq3eJxjYGLAD/iBWJhBhEGUQYxBnEGCQZJBikGaQQYoLsDAx6AEABN1AUwAAAA=) format("woff");font-display:swap;unicode-range:U+002B-002D,U+0030-0039,U+003F}
+/* r17 independent frame, number face and semantic colors */
+@font-face{font-family:"SloNa bevel";src:url(data:font/woff;base64,d09GRgABAAAAAARcAAoAAAAACMAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRT1E9WNtYXAAAAG8AAAAPAAAAEoAowDmZ2x5ZgAAAhgAAAF9AAAFRlk/oGloZWFkAAAA9AAAADYAAAA2MBEVqGhoZWEAAAEsAAAAHwAAACQF3gIYaG10eAAAAZQAAAAoAAAAPCLOA+1sb2NhAAAB+AAAACAAAAAgCkALfG1heHAAAAFMAAAAGAAAACAAFwAsbmFtZQAAA5gAAACVAAABCPErYMJwb3N0AAAEMAAAACkAAABAAKEAqgABAAAAAQAAvZerz18PPPUAAwPoAAAAAOdQ6OMAAAAA51Do4wAZ/5wCPwNmAAAAAwACAAAAAAAAeJxjYGRgYG75n8XAwNTAIMkgx2TPABRBAfwAUOUC/AB4nGNgZGBg4GfQYmBnAAEmBjQAAAaxAER4nGNgZgpinMDAysDCQBgwInPsgQBIaTPYM7f8z2JgYN7GMA1NvQIDAwDUUwW4AAB4nGNqYGBgamCQZGpgvA2hGUKhtCQ6n+EZgwbjFwY5EAaJAwBVdAvXeJxjYGBgYmBgYAZiESDJCKZZGMyANAcQguR0GSwZ7P//B7K0GQwgrP8X/58HquVggABeBm4GHgD38QmEAAAAAABGAGIAnQDZAQoBRQGKAbACAAJGAlICYwJ3AqN4nJVUsUrEQBCdSdQUYhGWECwMHOG4WMjBxpDmQK+29f4gWFsGG0kv+AP+gOGwEUSwsfQLzsLa0s465yTZ83YvaxLDscwOybw3b+Yd7MA+gHFiXsA27IINLhyAD8DigWsNhq5tjWxWnVhlTCkzi/E0jotXzHj9FFciMxUJ85iOI158cY6smK+CF8rivbjhswiIBn4AJy7jigughGXsrUqON8sBvd3sQemg5j6q61Wxwl3hPRGxyv2JLoHMv0Sd9UGVYz2qeuvE3aJu1yqVuMCkzmTVzqR+fqe0VrAsjg//0lPWUNfZdBOxf1+tmyjj1nEXehnjdz8GXGVi0mS5xETjhsbu61cdwNJ2ddjPYZpd1fpMv7MdfqsUaFd9KCn998zrOV/2mzxv2QCEYHkHbxDQBMANYz9IJklyQ3kPM1zgJ3EUzDyO51Rqjo/iSw/ecWHclv8bLHTCKIz8yHd8L09y+mFWnjl5R/Wso3Mso2/1Tk3StLlExXX6A3LZNMMAAAB4nG2MsQqDMBCGv2iwtIUOpXR26Fw0gg8gnR30CTIEl4Ag6Nhn7xkFM/TCHV/++xLgwhfFWoprmGslnOS2ccpdzsY6cjJ5+5Kt0mdJnrx3Trjx2TkVo9tZR07Gg6X3Y2vzxi3Od26YvZ1CEgJTmLo0pjoSejwjLZacBsci7eV3x8AsZJki5zAMhXRNKdNQ/XN+kDMjIQAAAHicY2BiwA/4gViYQYRBlEGMQZxBgkGSQYpBmkEGKC7AwMegBAATdQFMAAAA) format("woff");font-weight:400;font-display:swap;unicode-range:U+002B-002D,U+0030-0039,U+003F}
+html[data-font="bevel"]{--numberFace:"SloNa bevel"}
+@font-face{font-family:"SloNa classic-bold";src:url(data:font/woff;base64,d09GRgABAAAAAAR0AAoAAAAACLwAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRT1E9WNtYXAAAAG8AAAAPAAAAEoAowDmZ2x5ZgAAAhgAAAGBAAAFCAtymwxoZWFkAAAA9AAAADYAAAA2MBEVvmhoZWEAAAEsAAAAHwAAACQF3gIYaG10eAAAAZQAAAAoAAAAPCLOAzVsb2NhAAAB+AAAACAAAAAgCbgK6G1heHAAAAFMAAAAGAAAACAAFwAsbmFtZQAAA5wAAACsAAABQW0pdXFwb3N0AAAESAAAACkAAABAAKEAqgABAAAAAQAAYkWP4F8PPPUAAwPoAAAAAOdQ6OMAAAAA51Do4wAC/5wCVgN8AAAAAwACAAAAAAAAeJxjYGRgYG75n8XAwNTAwMQgxxTGABRBAfwAUIkC/AB4nGNgZGBg4GfQYmBnAAEmBjQAAAaxAER4nGNgZgpinMDAysDCQBgwInPsgQBIaTPYM7f8z2JgYN7GMA1NvQIDAwDUUwW4AAB4nGNqYGBgamBgYmpgPAKhGUKhNBM6n+EZgwbjFwY5EAaJAwA78AsfeJxjYGBgYmBgYAZiESDJCKZZGMyANAcQguR0GSwZ7P//B7K0GQwgrP8X/58HquVggABeBm4GHgD38QmEAAAAAABBAFsAlADOAPsBNAF2AZoB5QIoAjQCRQJZAoR4nI1UsU7DMBC9cygZKgYUokxEqiLUMiE5RFkQcyKULhD6A9n4gQ4snViQEAsTX1CxsfABDB2YyxfQoeIbUmzXlAtxo1iRfTnZfu/e3Rl2ga2W7Nq6hQ50YR88OIQAwIl7nt3DOOrbrqPmjvL0iSfP8CDLym+8SdejfNSekXZYp0mSlB/JIk0XJVdLooa08FwtwPAduGBwohgAxWR7+iJ8o3eA2FlnXeG8Zmsp21N2hW2F6aW2KdtMbpptGEvEvA0itc2I1b9GzB1gRBmJCQ6J6IgodUHi2ORDqybvHbbWj2pmimb0H6ldLI11RjEtjdmMLG3WbYX+x8GCXOn5y8FQ5bWaNpQw2MZYjtt1jaEajb1jqsptPSTjbVYYiarbc7vO512rDCfmPCMMVs8wg4FQG7wwDgbFWVHcC7+PE5zjl2CnOfkcrzgvX/CVcy5P+vCJc/YgXwEndMMojIIocAN/WkzFhxM5T0VX5AAkTtfUh444a+6/4XhcK5Wn8Q/4xl4kAAAAeJyFj70KgzAUhT9/sLRDKZ3azaEPoBHcq7uDPkFQESEgKK59mb5orzYF26U3EL57zklyAxx44LCUw3ndl3LZSfdmjwtXy/4mE3AiFtfx96LcuFt2OdJa9oiYLPubTEDIszJDocPc6Gnq6zAbTFO23Wz0uBpWX2QVqTRWKvnVqTAMFGi5LhfW8thETy19Jo6hoZRhOubVHTcnvvOftJKBFal8TMlK/uVfo/wyXXicY2BiwA/4gViYQYRBlEGMQZxBgkGSQYpBmkEGKC7AwMegBAATdQFMAAAA) format("woff");font-weight:400;font-display:swap;unicode-range:U+002B-002D,U+0030-0039,U+003F}
+html[data-font="classic-bold"]{--numberFace:"SloNa classic-bold"}
+@font-face{font-family:"SloNa dot-matrix";src:url(data:font/woff;base64,d09GRgABAAAAAAVAAAoAAAAAGwAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRT1E9WNtYXAAAAG4AAAAPAAAAEoAowDmZ2x5ZgAAAhQAAAJWAAAXXtcxzeRoZWFkAAAA9AAAADYAAAA2MA8VnmhoZWEAAAEsAAAAHwAAACQF3AIYaG10eAAAAZQAAAAhAAAAPCLOAbVsb2NhAAAB9AAAACAAAAAgMio3rW1heHAAAAFMAAAAGAAAACAAKgE6bmFtZQAABGwAAACoAAABL5cBey9wb3N0AAAFFAAAACkAAABAAKEAqgABAAAAAQAAJhSPbl8PPPUAAwPoAAAAAOdQ6OMAAAAA51Do4wAU/5wCQgNcAAAAAwACAAAAAAAAeJxjYGRgYG75n8XAwNTAIMIgx+TEABRBAfwAUKsC+gB4nGNgZGBg4Ge0YJBiAAEmBjQAAAneAGZ4nGNgZgpinMDAysDCQBgwInPsgQBIaTPYM7f8z2JgYN7GMA1NvQIDAwDUUwW4AAB4nGNqYGBgamAQAeJOKI0TMzxj0GD8wiAHwiA+AC/2Cp4AAAB4nGNgYGBiYGBgBmIRIMkIplkYzIA0BxCC5HQZLBns//8HsrQZDCCs/xf/nweq5WCAAF4GbgYeAPfxCYQAAAAAAccCfAN2BIAFewanB8UIigm8CtoK5gr3CwsLr3ic3VhBSxtREP5mgxuqEBOiWeghIosQ6CGwIbxDhYIXf4AePBR6SfFQaI49eBJPhYI/oN4DwZs/oNdC8argVXNu70J0Nxh8azK7s/vetlYIk8e8eZsw833fzD68xgoqzlbpPZbgwUcbb7GNHXzAJ3zBEY7xHQOc4Qd+4RLX+I1bKlOd1ugNKaDedpadNeedE/9WamH+xn8RoNS1W2s0aq5b9Rq1g9B6VXdiDx78kR0PJtvxjcjzRwvSD4+DF3BgIMhMqT31Jth9QcwLjJ8me+4ai/iKCp0zbARN8Vl+ClhPsChzaKc97a/2mQJntdxzWKBwCd3Pt05ONCoi3UvVN6U2uDwnLDhFMhAgukqpQ2T7TH36jApwv6z7jcheRG35mi8Lex1X9SS6sa1EHPp45LNBOXQrEmv2MNcajFQ/a/FznpWDQqgDvPLOOGaVIaXgM8/SsELnDH31zN8wjTsuEB8ls4sEJbqiuBwAJIw38ecE2IMS1DJMvWlqMKfyTzlvQUjsqEOM1Bw5jCSncNWwpSCFqElVjCvBZCFHESs56SKUY9QwwQ0/s8SQE98p5J3DFl4y+JOxs5SCHbkOSSbRWeGxNXVIBk6XWReuBhKmW+kOhqT8u4y2ScTnw3ATf+Fst9opsoMk16vMP8WV5C7ieeMog1YlY4fQujvBT7RQAryO8lu9zV7vW+hv0iFd0AgLIWrUuldebwa0GwTjUzoLggBRBC7pwjkOUYd6Z7XT7XT9rr/qN4e9Yfihw8gO8SoBnZbuRDw7qJJ0Ht0Wfl0x0ip1D5uYQhEAAHicfY29CoNAEAbHHwxJEVIlTQofIAE9wSatrRZaprpCRBAEOcEqb5H3zaoHMU0Wbu/b2eEOOPDCYS6H09LnctnJtGaPMxeb/Y0TcOQuW8ffCwl52OwKf9rscaO12d84AVfeVdcXOsx6E+baDO1U1s3Y6WHBQleoIpXGSiW/lIqOngItj2aSjNy5TIZBPpwoqWkYxdJCvvbqbk1FJCcllq5I/rkfkdMuJXicY2BiwA/4gViYQYRBlEGMQZxBgkGSQYpBmkEGKC7AwMegBAATdQFMAAAA) format("woff");font-weight:400;font-display:swap;unicode-range:U+002B-002D,U+0030-0039,U+003F}
+html[data-font="dot-matrix"]{--numberFace:"SloNa dot-matrix"}
+@font-face{font-family:"SloNa slant-led";src:url(data:font/woff;base64,d09GRgABAAAAAASUAAoAAAAACRAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRT1FCWNtYXAAAAHAAAAAPAAAAEoAowDmZ2x5ZgAAAhwAAAGnAAAFeDIpPqhoZWFkAAAA9AAAADYAAAA2MEwVo2hoZWEAAAEsAAAAHwAAACQGGQIxaG10eAAAAZQAAAArAAAAPCP6BWFsb2NhAAAB/AAAACAAAAAgCqoL8m1heHAAAAFMAAAAGAAAACAAFwAsbmFtZQAAA8QAAACiAAABJsJvBkxwb3N0AAAEaAAAACkAAABAAKEAqgABAAAAAQAAZSUfSV8PPPUAAwPoAAAAAOdQ6OMAAAAA51Do4wAe/5wCdQNhAAAAAwACAAAAAAAAeJxjYGRgYG75n8XAwDSTQY5BjqmUASiCAvgBV8sDUAB4nGNgZGBg4GfQYmBnAAEmBjQAAAaxAER4nGNgZkpjnMDAysDCQBgwInPsgQBIaTPYM7f8z2JgYN7GMA1NvQIDAwDblwXMAAB4nGOaycDANJNBg2km43kIzRCGhEH8TTBxhmcMGoxfGORAGMhvAQCkLA53AHicY2BgYGJgYGAGYhEgyQimWRjMgDQHEILkdBksGez//weytBkMIKz/F/+fB6rlYIAAXgZuBh4A9/EJhAAAAAAASQBnAKQA4gEVAVIBmgHCAhUCXgJqAnsCjwK8eJyVVE1Kw0AY/b7EGtCVhJJVA+1Q2gppy6QxG1cu7MqVIrgs5AqForgoiG4EL+AJSjfWjUdQEdzVA4jXGJ2ZJDhpJ21TyvTLwMz7yXuFbWhCyRiaAyjBLuyBAxUgAHZYdawqhnbDMk25luROQ862XGcBhq0ee8N+t1bv1nb42iHsLsCD/YC9+x3CN0/lptnzPI89eVjhP9/sJBk8+YlnvEgGMPATKGfUkYxA5WAQBQlfFu8DfmJZTUZLrCK+zZHzggp2K/jz54Hk307UZBVQ8TBVVAjk802Q1TkPGY+zTq7F3uLY/44JbLAVhXXFwSt5dTtFGur8FAhU561Q2NcpVP3UKRxkUYvqizPa12dUxU6Tuo5B/G7xowAPlY8JM+l3ykfTFm03cmoAlraDrc1aqE3xii6mHhTppPCCv4XlhJPFjK/OQZr06wJ58PJzgdD8fYRX7p4J4PghaUaHUXTP910c4xx/ONOEn0vxjFI2xWdKqTjpwhfOjQfxD2P7ZT/wAxKQMnEn0YR/cSzWCW/WDYCiuazrtM3P5nX5aDTSxOpy9Ad6hTVfAHicdYrLCoJAFECPD4yCalWLFuG6NjqC9AG2ExcK7QcSN4OC6LZP6Jsbx4Fs0YW5nHvmABteOEzjsDd7GpeVvmb2OHC07C+agC1X/ev4a23O3Cy77HhY9rjwtOwvmoAT70p1hQwrJdshzO9ZWTejkr2xRmonIpHGQiQ/kgpFR4EkNCxpGTTn3MkoqWkYje8X7becO0GkX0qstyD5X34Ax4spYAAAeJxjYGLAD/iBWJhBhEGUQYxBnEGCQZJBikGaQQYoLsDAx6AEABN1AUwAAAA=) format("woff");font-weight:400;font-display:swap;unicode-range:U+002B-002D,U+0030-0039,U+003F}
+html[data-font="slant-led"]{--numberFace:"SloNa slant-led"}
+@font-face{font-family:"SloNa slim-led";src:url(data:font/woff;base64,d09GRgABAAAAAARsAAoAAAAACNAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRT1ExWNtYXAAAAG8AAAAPAAAAEoAowDmZ2x5ZgAAAhgAAAGGAAAFQE9xo9NoZWFkAAAA9AAAADYAAAA2L8sVlWhoZWEAAAEsAAAAHwAAACQFmAHcaG10eAAAAZQAAAAoAAAAPB/+BB1sb2NhAAAB+AAAACAAAAAgCjELbW1heHAAAAFMAAAAGAAAACAAFwAsbmFtZQAAA6AAAACfAAABHdENemtwb3N0AAAEQAAAACkAAABAAKEAqgABAAAAAQAAGEVyTl8PPPUAAwPoAAAAAOdQ6OMAAAAA51Do4wAe/5wB9ANTAAAAAwACAAAAAAAAeJxjYGRgYG75n8XAwOTCIMcgx/iFASiCAvgBWNcDeQB4nGNgZGBg4GfQYmBnAAEmBjQAAAaxAER4nGNgZlJinMDAysDCQBgwInPsgQBIaTPYM7f8z2JgYN7GMA1NvQIDAwDC4wWIAAB4nGNyYWBgcmHQYHJh3AuhGXygtAY6n+EZgwbjFwY5EAaJAwD10Qk3eJxjYGBgYmBgYAZiESDJCKZZGMyANAcQguR0GSwZ7P//B7K0GQwgrP8X/58HquVggABeBm4GHgD38QmEAAAAAABFAGEAnADYAQgBQwGIAa4B/QJDAk8CYAJ0AqB4nJVUPU+DQBh+32JlcCKEMIAQQk3LZHJIGhMn49hNN1cSB/0BXRsHF5P+AePiRhxMXFx01V9Q+wf8B87oe9dLe7QHIoHjuQt3z/O8H8A2DMDGb+MUurADFriwCzGAPYxcM8Kh1TctW4xdsdJXVkYRHkdR+YaXvu959JRTuZKIqecbB2EYlg8hHtLrvTyXIBTXAuOFBNDBV2CkZF8oAZUb55IBX9bPAvp600FF/0K5IbArcEV5RXVP4qryHp/cK+o566gNq4r1rNXZn7xb5HYVJc4LtuJsT4naieJnmaNlBPnZvX9FU42gzleyztfeVWMVqryG5G1m5xifWitQlRiUV6Yo0XTCRt3XlDmYWldJu+7SVKq2x/QV29xr3H9zzFGJc33GF1m+aZn3sD7/CIOfO/ggRQaAmw7jQX6U57e0HuAEZ/hFGqWygOEZY+UjPjPG+M4APnHWmfJ/hp06aZZmcRY7cVDkBd044WNBfTOij1duHV232rRX36XX47GmhK7Gv3DeHWYAAHicdYrBCoJAFADHFKOITgUdOnism67kF+hNhPQDYg8iwoogeO3ab/fUDbz0YB/zZgfY88ZhGofjvKfZsJVrYZcTZ8veqvE5cJdfx9uJufKwvJHmadnlxsuyt2p8Lnwq0xc6qEzbBXmWlnUzGj3McnKiVKiSSKl47agw9BRogplbOqGcjJSSmoZRrGZYlb9uqRShvIRItiL+130B1DUmqwB4nGNgYsAP+IFYmEGEQZRBjEGcQYJBkkGKQZpBBiguwMDHoAQAE3UBTAAAAA==) format("woff");font-weight:400;font-display:swap;unicode-range:U+002B-002D,U+0030-0039,U+003F}
+html[data-font="slim-led"]{--numberFace:"SloNa slim-led"}
+@font-face{font-family:"SloNa soft-led";src:url(data:font/woff;base64,d09GRgABAAAAAASsAAoAAAAAEYwAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRT1E9WNtYXAAAAG8AAAAPAAAAEoAowDmZ2x5ZgAAAhgAAAHIAAAN/EQpEdVoZWFkAAAA9AAAADYAAAA2MBEVqGhoZWEAAAEsAAAAHwAAACQF3gIYaG10eAAAAZQAAAAoAAAAPCLOBAJsb2NhAAAB+AAAACAAAAAgHD0ffG1heHAAAAFMAAAAGAAAACAAFwCqbmFtZQAAA+AAAACgAAABHcgWj4Bwb3N0AAAEgAAAACkAAABAAKEAqgABAAAAAQAAFfQoCl8PPPUAAwPoAAAAAOdQ6OMAAAAA51Do4wAZ/5wCPwNmAAAAAwACAAAAAAAAeJxjYGRgYG75n8XAwNTAIMkgx2TPABRBAfwAUOUC/AB4nGNgZGBg4GdYwcDOAAJMDGgAABL/AMJ4nGNgZgpinMDAysDCQBgwInPsgQBIaTPYM7f8z2JgYN7GMA1NvQIDAwDUUwW4AAB4nGNqYGBgamCQZGpgvA2hGWKgtCQ6n+EZgwbjFwY5EAaJAwBXSQvseJxjYGBgYmBgYAZiESDJCKZZGMyANAcQguR0GSwZ7P//B7K0GQwgrP8X/58HquVggABeBm4GHgD38QmEAAAAAADGAQ0BtAJaAt8DhgRNBLQFmgZgBmwGfQaRBv54nGNgY5BkYGCyZ05jEGfQZ3BniGcoZ+hnYGDUZ2XlZ5FnVbVnFmbWZ+FnFZZnsWdBYrIjFKhiVcD4h4mVg4uH9992Hi4OViYIh9ETxHGFcHiRJPCyHXGa9K+ZRKOYTXBI/zvFKIQk8+8dklQ7TikdHKa54dTBOBmnFAMT420GS2BcaIDjgoERa7gy2ZPoZcaP5PiMgYEVS8rAkS6QEgOSo1mRRElPDGREOmMjTj3kxLshLi1HSU4PoNCMISM0cYQxNUOTdB0DHpYswJSJyCegsGQQxpbsWLBmoFrSUw+pBRaeLIcrILzJyqSE8ij23EhyqiInxw3BdEW4LsRRuiFEVekRtLj1HBmsgc5LenQwA0tMS6TYINwmoWKTg8rtBAYGdqxpazk1WlqU1bN0aHRRuV6mV3sMVzInopwQxloiUFIE44q+fw6DtWjGneWpWWgzMmj8n8NwgkEDWF4wiBubK2uk2KSk9ADF5RgbGa8xPgXWkQzC5ori7IpyRowhRkb/1jBuNjIyYgCpYLjOeI2pn4EbqMJY1NjU2FTZVFlUWW5VyiogYmwEkauArQ3Ulps3Ma1goFHUbfN+q6igalEdVcEAAAl2WVx4nHWKPQuCUBRAjylGEU0FDQ2OtemT/AW6iZD+gHiDuggPRNfW/nbXj+AtXXiXc887wJ43DtM4HOc9zYatXAu7nDiv7FmNz4G7/DreTsyVx8obaZ4ru9x4rexZjc+FT9WZQgeVaYYgz9KybsdO97OcnCgVqiRSKrYdFR2GAk0gbGgYhHIyUkpqWkYpNL1V/rqlUoTyEiLZivhf9wXi1SbVeJxjYGLAD/iBWJhBhEGUQYxBnEGCQZJBikGaQQYoLsDAx6AEABN1AUwAAAA=) format("woff");font-weight:400;font-display:swap;unicode-range:U+002B-002D,U+0030-0039,U+003F}
+html[data-font="soft-led"]{--numberFace:"SloNa soft-led"}
+@font-face{font-family:"SloNa square-lcd";src:url(data:font/woff;base64,d09GRgABAAAAAASwAAoAAAAAC8QAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRT1E9WNtYXAAAAG4AAAAPAAAAEoAowDmZ2x5ZgAAAhQAAAHIAAAIJOPF9VxoZWFkAAAA9AAAADYAAAA2MA8VrGhoZWEAAAEsAAAAHwAAACQF3AIYaG10eAAAAZQAAAAhAAAAPCLOATFsb2NhAAAB9AAAACAAAAAgEQkS721heHAAAAFMAAAAGAAAACAAKgBqbmFtZQAAA9wAAAClAAABLxqzOCtwb3N0AAAEhAAAACkAAABAAKEAqgABAAAAAQAAR8tAQF8PPPUAAwPoAAAAAOdQ6OMAAAAA51Do4wAI/5wCTgNqAAAAAwACAAAAAAAAeJxjYGRgYG75n8XAwNTAwMEgx+THABRBAfwAUHsC+gB4nGNgZGBg4GfIYJBiAAEmBjQAAA50AJV4nGNgZgpinMDAysDCQBgwInPsgQBIaTPYM7f8z2JgYN7GMA1NvQIDAwDUUwW4AAB4nGNqYGBgamDgAOJaKI0TMzxj0GD8wiAHwiA+AB+CChoAAAB4nGNgYGBiYGBgBmIRIMkIplkYzIA0BxCC5HQZLBns//8HsrQZDCCs/xf/nweq5WCAAF4GbgYeAPfxCYQAAAAAAJkA1QEpAYIB1wI7ApwC3gNHA6gDtAPFA9kEEnicrZQxS8NAFMf/1xJSFaxFSkAhUjJYsCCkSAcFBwcHQQcFB4cOFgqOhXbr0F30C7h0LW5+CT+AVPwALh2lc/Vy6dmXyyW9VpO7XC6kvd/73cvDFnJA5jx7hyxsrCGPTTjYxg487GIP+6iihkMc4wSnOMMFLnGNG9RxiyawWT3wnGm3yP1/z7utVlu0SV8Mo3BSWWLSl3+VGXeCI7yajsAqugD7SDAmjNhT6qLSbRLRl8SQR5twjcV68gzXXTfaqdiOWGRt2h2lRwyztwiR0oi4KKQAzRtmVITUIcbUPNA9y0WJ6LaG00qct0NIKbOpWUbM2YphlU++E7CzpgQZiSYE1xVkCf67+bM+Y0dhga9V61dmQ9HQveI50KpmRpLsqOSIcGwYxxHLZx29penavI6wy0QP8MUYrwyUn24IOHN6BInZTb9BGUssm8mtxmh4YvlsSPNl7FKvzkAqFalo/UNeJDHTOrxgLFP/c0KgecKLBMrfT3hFmUcAp1rzyo2jRuOeP3dZjw3ZJyzOXis5dsn12ZXvT57Zi+/7wS9dvLNh5pHHzaPjvJySc3vuoDHgjfWC6wArKY7mVv9CWqXXVPbJQwc/Va9RUnicfYy7CoMwFECPDyztUDq1Swc/oAWN4NLRjuJgxk4ZRAoBUXDtX/R/e9VA7dJALueeHALseOExHY/DPKfjs5Ft4YAjJ8fhqonYc5VXL9yKibk59sU/HAdceDoOV03Embe2XWVi3Y9maOKyuNdNO1ozzHqxIlWi8lSp7NeisXRUGPlU0zMKDTSylRTcqYVbsXb233rdLqUikZuTylRk/9oP2vcsFQAAAHicY2BiwA/4gViYQYRBlEGMQZxBgkGSQYpBmkEGKC7AwMegBAATdQFMAAAA) format("woff");font-weight:400;font-display:swap;unicode-range:U+002B-002D,U+0030-0039,U+003F}
+html[data-font="square-lcd"]{--numberFace:"SloNa square-lcd"}
+html[data-font="bevel"] #current,html[data-font="bevel"] #net,html[data-font="bevel"] #types strong,html[data-font="bevel"] .pad b,html[data-font="classic-bold"] #current,html[data-font="classic-bold"] #net,html[data-font="classic-bold"] #types strong,html[data-font="classic-bold"] .pad b,html[data-font="dot-matrix"] #current,html[data-font="dot-matrix"] #net,html[data-font="dot-matrix"] #types strong,html[data-font="dot-matrix"] .pad b,html[data-font="slant-led"] #current,html[data-font="slant-led"] #net,html[data-font="slant-led"] #types strong,html[data-font="slant-led"] .pad b,html[data-font="slim-led"] #current,html[data-font="slim-led"] #net,html[data-font="slim-led"] #types strong,html[data-font="slim-led"] .pad b,html[data-font="soft-led"] #current,html[data-font="soft-led"] #net,html[data-font="soft-led"] #types strong,html[data-font="soft-led"] .pad b,html[data-font="square-lcd"] #current,html[data-font="square-lcd"] #net,html[data-font="square-lcd"] #types strong,html[data-font="square-lcd"] .pad b{font-family:var(--numberFace),ui-monospace,monospace;font-weight:400;letter-spacing:-.025em}
+html[data-theme=amber][data-mode=dark]{--currentG:#5BD96E;--hitB:#FF795E;--hitR:#6B9DFF;--hitAT:#EF5A74;--hitART:#EF5A74;--hitRT:#7CCFEF;--grid:#31414D}
+html[data-theme=amber][data-mode=light]{--currentG:#1A6B29;--hitB:#AC331D;--hitR:#174DB5;--hitAT:#9B123C;--hitART:#9B123C;--hitRT:#146B95;--grid:#D2DBDF}
+#current{color:var(--currentG,var(--hero,#bafff2))}
+html[data-frame=round] .tiles button,html[data-frame=round] #types span,html[data-frame=round] .small div{border-radius:11px}
+html[data-frame=solid] .tiles button,html[data-frame=solid] #types span,html[data-frame=solid] .small div,html[data-frame=solid] #deck{border-radius:1px;border:1px solid var(--border,#315158)}
+html[data-frame=solid] .tiles button{border-top:3px solid var(--accent,#79e4cd)}
+html[data-frame=grid] #stats{gap:1px;border:1px solid var(--border,#315158);background:var(--border,#315158)}
+html[data-frame=grid] .tiles,html[data-frame=grid] #types,html[data-frame=grid] .small{gap:1px}
+html[data-frame=grid] .tiles button,html[data-frame=grid] #types span,html[data-frame=grid] .small div{border:0;border-radius:0;background:var(--panel,#12212b)}
+html[data-frame=grid] #deck,html[data-frame=grid] #pads,html[data-frame=grid] .pad label,html[data-frame=grid] .pad .edit,html[data-frame=grid] .keys button:first-child{border-radius:0}
+html[data-frame=bezel] .tiles button,html[data-frame=bezel] #types span,html[data-frame=bezel] .small div,html[data-frame=bezel] #deck{border-radius:2px;border:1px solid var(--border,#315158);box-shadow:inset 0 0 0 2px var(--bg,#101820),inset 0 0 0 3px var(--border,#315158)}
+html[data-frame=bezel] .tiles button,html[data-frame=bezel] #types span,html[data-frame=bezel] .small div{padding:5px}#setupTabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:12px}#setupTabs button{min-height:44px;border-radius:4px;font-weight:600}#setupTabs button[aria-selected=true]{color:var(--onaccent,#102126);background:var(--accent,#79e4cd);border-color:var(--accent,#79e4cd)}#setupTabs button[aria-selected=false]{background:var(--field,#1b2d36);color:var(--text,#edf6f7)}#setupAppearance{margin-top:12px}
+
+/* r19: compact mobile landscape manual counter; no overlap with footer */
+@media (orientation:landscape) and (min-width:600px) and (max-height:480px){
+ #layout:has(#pads:not([hidden])){height:auto;min-height:calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));grid-template-rows:auto}
+ #deck:has(#pads:not([hidden])){min-height:0}
+ #pads{flex:1 0 auto;min-height:min-content;grid-template-rows:repeat(2,minmax(min-content,1fr));gap:3px;padding:3px}
+ #pads .pad{grid-template-rows:auto auto auto;align-content:center;gap:2px}
+ #pads .pad .edit{min-height:24px;height:24px;font-size:11px;padding:2px}
+ #pads .pad label{padding:1px;line-height:1.05}
+ #pads .pad b{font-size:16px;line-height:1.1}
+ #pads .pad small{font-size:10px;line-height:1.1}
+ #pads .keys{gap:4px}
+ #pads .keys button{width:clamp(30px,9dvh,36px);height:clamp(30px,9dvh,36px);min-height:0;font-size:20px;padding:0;flex-shrink:0}
+ #pads .keys button:first-child{font-size:16px}
+ #deck:has(#pads:not([hidden])) #foot{flex-shrink:0;font-size:10px;line-height:1.15}
+}
+
+@media (orientation:landscape) and (min-width:600px) and (max-height:310px){
+ body:has(#pads:not([hidden])){padding-block:max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom))}
+ body:has(#pads:not([hidden])) header :is(#machine,#link){min-height:30px;padding-block:2px}
+ #deck:has(#pads:not([hidden])) #next{min-height:26px;padding-block:2px}
+}
+
+/* r20: numeric face applies to every dashboard figure, independent of palette */
+html[data-font=normal]{--numberFace:system-ui}
+html[data-font=mono]{--numberFace:ui-monospace}
+html[data-font=segment]{--numberFace:"SloNa Segment"}
+html[data-font] :is(#stats strong,#types small,.pad b,.pad small,#bars small){font-family:var(--numberFace,system-ui),ui-monospace,system-ui,sans-serif}
+html[data-font]:not([data-font=normal]):not([data-font=mono]) :is(#stats strong,#types small,.pad b,.pad small,#bars small){font-weight:400;letter-spacing:-.025em}
+/* Theme varies only surfaces and borders; light/dark preserve contrast. */
+html[data-theme][data-mode=dark]{--text:#EDF6FC;--muted:#B8C8CE;--focus:#7CCFEF;--warning:#FFD178;--accent:#7CCFEF;--onaccent:#101820;--blue:#9DCAFF;--hero:#EDF6FC;--positive:#79E6B9;--negative:#FF8995;--currentG:#5BD96E;--hitB:#FF795E;--hitR:#6B9DFF;--hitAT:#EF5A74;--hitART:#EF5A74;--hitRT:#7CCFEF;--graph:#5BD96E;--grid:#31414D;--grid-soft:#263742;--axis:#627784}
+html[data-theme][data-mode=light]{--text:#202831;--muted:#4E5E65;--focus:#174DB5;--warning:#865000;--accent:#205B92;--onaccent:#FFFFFF;--blue:#205B92;--hero:#202831;--positive:#216645;--negative:#AD2840;--currentG:#1A6B29;--hitB:#AC331D;--hitR:#174DB5;--hitAT:#9B123C;--hitART:#9B123C;--hitRT:#146B95;--graph:#1A6B29;--grid:#D2DBDF;--grid-soft:#D2DBDF;--axis:#788F9B}
+/* r22: align fallback slash to the centre of the selected numeral face */
+.odds-slash{font-style:normal;position:relative;top:-.0455em;margin-inline:.25em}
+#sum .odds-slash{margin-inline-end:0}
+html[data-font]:not([data-font=normal]):not([data-font=mono]) .odds-slash{top:-.1015em}
+
+#link{display:inline-flex;align-items:center;justify-content:center;gap:5px}.c3-signal{display:inline-block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#d43e48;box-shadow:0 0 0 1px #0003}.c3-signal[data-live="true"]{background:#21ae51}
+
+#firstWizard,#wizardFinish{width:min(94vw,520px)}.firstChoices button{text-align:left;min-height:60px;padding:10px 12px}.firstChoices b,.firstChoices small{display:block}.firstChoices small{color:var(--muted);margin-top:3px;font-size:.78rem}.wizardSteps{padding-inline-start:1.5rem}.wizardSteps li{margin-block:8px;line-height:1.45}
+#wizardSetupBack{width:100%;margin-bottom:8px}#setup[data-first] #setupTabs,#setup[data-first] #openLibrary,#setup[data-first] #aliasBox,#setup[data-first] #chooseModeLabel,#setup[data-first] #firmwareField,#setup[data-first] #learnOption,#setup[data-first] #quickStart,#setup[data-first] #quickHint{display:none!important}
+#setup:not([data-first]) #wizardSetupBack,#setup:not([data-first]) #wizardBasic,#setup:not([data-first]) #wizardMethodNote{display:none!important}
+#setup[data-first=simple] #bigLabel,#setup[data-first=simple] #regLabel,#setup[data-first=simple] #wizardAssist,#setup[data-first] #armLabel{display:none!important}
+#setup[data-first] #setupData{display:grid;padding-top:5px}#setup[data-first] fieldset{padding:8px}#wizardAssist label{margin-block:5px}
+
+#wizardMethodNote,#wizardBasic{display:none!important}#setupStatus:empty{display:none}#setup[data-first] #pinsNow{display:none!important}#setup[data-first] #setupData{gap:6px}#setup[data-first] #channels label{margin:5px 0}
+#btStatus:empty{display:none}
+#setup[data-first] #setupHeader form{display:none}#setup[data-first] #wizardSetupBack{width:auto;margin:0;padding:4px 8px}#setup[data-first] #setupData{margin-top:4px;gap:5px}#setup[data-first] #customBox{margin-top:0}#setup[data-first] #channels label{margin:3px 0}
+#setup[data-method=current] #wizardAssist,#setup[data-method=simple] #bigLabel,#setup[data-method=simple] #regLabel,#setup[data-method=simple] #wizardAssist{display:none!important}
+.tiles button:disabled{opacity:1;cursor:default}#types{display:flex;gap:1px}#types>span{flex:1}#pads .pad label{padding:2px}#pads .keys button{touch-action:manipulation}#controlNotice{margin:0;min-height:0;font-size:11px}#controlNotice:empty,.controlNotice:empty{display:none}#deck:has(#pads:not([hidden])) #foot{display:none}body:has(#controlNotice:not(:empty)) #layout{height:calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0}body:has(#controlNotice:not(:empty)):has(#bleLearnControls:not([hidden])) #layout{height:calc(100dvh - 142px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0}#bleEdit,#bleSettings,#bleDataDialog,#bleConfirm{max-height:90dvh;overflow:auto}#bleSettings button,#bleDataDialog button,#bleConfirm button{display:block;width:100%;margin:5px 0}#bleEdit select,#bleSettings select{width:100%}#connection a{display:block;padding:12px;color:var(--accent)}#connection select{width:100%}#bleLearnControls{font-size:12px;margin:2px 0 4px}#bleLearnControls button{font-size:12px;min-height:32px;padding:3px 8px}.bleLearnChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.bleLearnChoices button{font-size:19px;font-weight:bold;color:var(--hitB);border-color:currentColor}.bleLearnChoices [data-op="2"]{color:var(--hitR)}.bleLearnChoices [data-op="3"],.bleLearnChoices [data-op="4"]{color:var(--hitAT)}.bleLearnChoices [data-op="5"]{color:var(--hitRT)}#bleLearnStatus{flex:1;min-width:0}body:has(#bleLearnControls:not([hidden])) #layout{height:calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}</style><body>
+<header><h1>SloNaCounter</h1><strong id="machine">未接続</strong><button id="link" type="button">接続設定<span id="c3Signal" class="c3-signal" role="img" aria-label="本体の応答待ち" title="本体の応答待ち"></span></button></header>
+<p class="muted" id="stateMessage" role="status">Bluetooth閲覧・簡単セットアップ対応</p>
+<p class="muted" id="controlNotice" role="status"></p><div id="bleLearnControls" class="row spread" hidden><b id="bleLearnStatus">簡単セットアップ</b><div class="row"><button id="bleLearnReview" hidden type="button">当選を選ぶ</button><button id="bleLearnEnd" type="button">簡単設定を終了</button></div></div>
+<dialog id="bleLearnDialog" aria-labelledby="bleLearnTitle"><h2 id="bleLearnTitle">何が当たった？</h2><p id="bleLearnNote" role="status"></p><label id="bleSignalGroup" hidden style="display:block;margin:10px 0">信号の出方<select id="bleSignalMode" style="width:100%;font-size:14px;min-height:42px"><option value="0">終了まで続く（当り＋区間）</option><option value="4">当った時だけ（回数のみ）</option><option value="5">作動中だけ（回数を増やさない）</option><option value="7">疑似ボーナス（G数を加算）</option><option value="8">短い途切れを継続扱い（3秒）</option><option value="9">セット継続通知（初当りに含めない）</option></select></label><div id="bleLearnChoices" class="bleLearnChoices"><button type="button" data-op="1">BIG</button><button type="button" data-op="2">REG</button><button type="button" data-op="3">AT</button><button type="button" data-op="4">ART</button><button type="button" data-op="5">RT</button></div><button id="bleLearnIgnore" hidden type="button">使わない信号</button><button id="bleLearnLater" type="button">あとで選ぶ</button></dialog>
+<div id="layout"><div id="stats"><div class="tiles"><button disabled id="bleSetting"><span>現在ゲーム数</span><strong id="current">—</strong></button><button disabled id="bleData"><span>差枚数</span><strong id="net">—</strong></button></div><div id="types"></div><div class="small"><div>総ゲーム数<strong id="games">—</strong></div><div>機械割<strong id="rate">—</strong></div><div>BR合算<strong id="sum">—</strong></div></div></div><section id="deck"><div class="row spread" id="deckHeader"><b id="caption">スランプグラフ</b><button id="next" type="button">当選履歴へ ›</button></div><canvas id="plot" width="640" height="240"></canvas><div id="bars" hidden></div><div id="pads" hidden></div><div id="foot">本体との接続待ち</div></section></div>
+<dialog id="bleEdit"><h2>小役の設定</h2><label>名称 <input id="bleName" maxlength="24"></label><label>色 <select id="bleColor"></select></label><div class="row"><button id="bleEditSave" type="button">保存</button><button type="button" data-close="bleEdit">閉じる</button></div><p class="controlNotice muted" role="status"></p></dialog>
+<dialog id="bleSettings"><h2>表示・簡単設定</h2><label>当選表示 <select id="bleDisplay"><option value="0">自動</option><option value="3">BIG / REG</option><option value="7">BIG / REG / AT</option><option value="11">BIG / REG / ART</option><option value="19">BIG / REG / RT</option><option value="4">AT</option><option value="8">ART</option><option value="16">RT</option></select></label><button id="bleDisplaySave" type="button">表示を保存</button><button id="bleLearnStart" type="button">簡単セットアップを開始</button><button type="button" data-close="bleSettings">閉じる</button><p class="controlNotice muted" role="status"></p></dialog>
+<dialog id="bleDataDialog"><h2>データ</h2><button id="bleCheckpoint" type="button">今のデータを本体に保存</button><button id="bleSummary" type="button">集計のみ出力（復元不可）</button><button id="bleResetManual" type="button">小役カウンターをゼロにする</button><p class="muted">全履歴の保存・読み込み・台切り替えはWi-Fiへ。</p><p><a id="wifiManage" href="http://192.168.4.1/" rel="noreferrer" target="_blank">Wi-Fiで設定・保存</a></p><button type="button" data-close="bleDataDialog">閉じる</button><p class="controlNotice muted" role="status"></p></dialog>
+<dialog id="bleConfirm"><h2>小役をリセットしますか？</h2><p>6項目の回数だけを0にします。</p><button id="bleConfirmReset" type="button">リセット</button><button type="button" data-close="bleConfirm">やめる</button><p class="controlNotice muted" role="status"></p></dialog>
+<dialog id="connection"><div class="row spread"><h2>Bluetooth接続</h2><form method="dialog"><button>×</button></form></div>
+<p>本体のWi-Fi画面で個体番号とPINを確認してください。</p>
+<label>個体番号 <input id="unit" placeholder="Z001" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+<button id="pair" type="button">この台に接続 / 再接続</button> <button id="forget" type="button">登録解除</button>
+<p id="bluetoothStatus" role="status"></p>
+<p class="muted">機種の変更・データファイルの読み書き・更新はWi-Fi画面へ。</p><p id="wifiSwitchHint" class="muted"></p><a id="wifiSwitch" href="http://192.168.4.1/" rel="noreferrer" target="_blank">Wi-Fiで設定・保存</a><div id="unsupportedHelp" hidden><p>iPhone・iPadはBluefyでこのURLを開いてください。AndroidはChrome等の対応ブラウザを使います。</p><input id="viewerAddress" readonly aria-label="閲覧ページのURL"><p><a href="https://apps.apple.com/jp/app/bluefy-web-ble-browser/id1492822055" rel="noreferrer" target="_blank">Bluefyを入手</a></p></div>
+<fieldset><legend>外観（この端末のみ）</legend><label>テーマ <select id="themePreset"><option value="slate">Slate LCD</option><option value="classic">Retro LCD</option><option value="ivory">Ivory Meter</option><option value="amber">Amber Instrument</option><option value="ice">Ice Meter</option></select></label><label>明るさ <select id="themeMode"><option value="dark">ダーク</option><option value="light">ライト</option></select></label><label>フォント <select id="themeFont"><option value="bevel">Bevel</option><option value="normal">システム</option><option value="mono">等幅計器</option><option value="segment">7セグ</option><option value="classic-bold">Classic Bold</option><option value="dot-matrix">Dot Matrix</option><option value="slant-led">Slant LED</option><option value="slim-led">Slim LED</option><option value="soft-led">Soft LED</option><option value="square-lcd">Square LCD</option></select></label><label>枠 <select id="themeFrame"><option value="grid">Flat Grid</option><option value="round">Round</option><option value="solid">Solid Meter</option><option value="bezel">Panel Bezel</option></select></label></fieldset></dialog>
+<script>'use strict';
+const SERVICE='70c17320-fdaa-4ea6-99ac-4704d434f605',STATS='70c17322-fdaa-4ea6-99ac-4704d434f605',DETAIL='70c17323-fdaa-4ea6-99ac-4704d434f605';
+const UNIT=/^[AMZ](00[1-9]|0[1-9]\d|[1-9]\d{2})$/;
+const decoder=new TextDecoder('utf-8',{fatal:true});
+function reader(v){
+ if(!(v instanceof DataView)||v.byteLength>512||v.byteLength<13)throw Error('bad packet length');
+ let p=0;const need=n=>{if(p+n>v.byteLength)throw Error('truncated packet')};
+ function bytes(n){need(n);const a=new Uint8Array(v.buffer,v.byteOffset+p,n);p+=n;return a}
+ const ascii=n=>String.fromCharCode(...bytes(n));
+ function u8(){need(1);return v.getUint8(p++)}
+ function u32(){need(4);const n=v.getUint32(p,true);p+=4;return n}
+ function int(signed=false){need(8);const n=signed?v.getBigInt64(p,true):v.getBigUint64(p,true);p+=8;
+ const out=Number(n);if(!Number.isSafeInteger(out))throw Error('counter exceeds display range');return out}
+ function str(max){const n=u8();if(n>max)throw Error('oversize label');return decoder.decode(bytes(n))}
+ function end(){if(p!==v.byteLength)throw Error('extra packet data')}
+ return {ascii,u8,u32,int,str,end}
+}
+function header(r,magic,unit){
+ if(r.ascii(4)!==magic||r.ascii(4)!==unit||!UNIT.test(unit))throw Error('unexpected unit or protocol');
+ const seq=r.u32(),slot=r.u8();if(slot<1||slot>8)throw Error('invalid profile');
+ return {unit,seq,slot}
+}
+function decodeStats(view,unit){
+ const r=reader(view),s=header(r,'SLB2',unit),f=r.u8();
+ if(f>31)throw Error('unknown flags');
+ s.configured=!!(f&1);s.armed=!!(f&2);s.storageFault=!!(f&4);s.pending=!!(f&8);
+ s.display=r.u8();if(s.display>31)throw Error('invalid hit display');if(f&16){s.measured=r.u8();if(s.measured>31)throw Error('invalid measured mask');}
+ for(const k of ['g','currentG','in','out','big','reg','at','art','rt','uncertainG'])s[k]=r.int();
+ s.net=s.out-s.in;s.machine=r.str(80);s.manufacturer=r.str(80);
+ s.manual=[];for(let i=0;i<6;i++){const label=r.str(24),color=r.u8(),value=r.u32();if(color>11)throw Error('invalid color');s.manual.push({label,color,value})}
+ r.end();return s
+}
+function decodeDetail(view,unit){
+ const r=reader(view),d=header(r,'SLD2',unit),n=r.u8(),h=r.u8();if(n>16||h>10)throw Error('oversize detail');
+ d.graph=[];d.history=[];
+ for(let i=0;i<n;i++){const g=r.int(),net=r.int(true);if(i&&g<=d.graph[i-1].g)throw Error('graph order');d.graph.push({g,net})}
+ for(let i=0;i<h;i++){const k=r.u8(),f=r.u8(),g=r.int(),award=r.int(true);if(k<1||k>5||f>3||(f===2))throw Error('invalid history');d.history.push({kind:['','B','R','AT','ART','RT'][k],g,award:f&1?award:null,live:!!(f&2)})}
+ r.end();return d
+}
+
+const LEARN_STATE='70c17324-fdaa-4ea6-99ac-4704d434f605',LEARN_CMD='70c17325-fdaa-4ea6-99ac-4704d434f605';
+function decodeLearn(v,unit){
+ if(!(v instanceof DataView)||v.byteLength!==33||!UNIT.test(unit))throw Error('invalid learning packet');
+ const ascii=String.fromCharCode(...new Uint8Array(v.buffer,v.byteOffset,8));if(ascii!=='SLQ1'+unit)throw Error('unexpected learning unit');
+ const slot=v.getUint8(8),f=v.getUint8(9),mask=v.getUint8(10),playing=v.getUint8(11),ticket=v.getBigUint64(12,true),remaining=v.getUint32(20,true),ack=v.getBigUint64(24,true),result=v.getUint8(32);
+ const active=!!(f&1),pending=!!(f&2),off=!!(f&4),end=!!(f&8);
+ if(slot<1||slot>8||f>31||playing>5||mask>15||remaining>10000||result>3||(!result)!==(ack===0n)||pending&&!active||off&&!pending||end&&(!active||pending||playing!==0)||pending!==(mask>0)||(!off&&remaining!==0)||(!pending&&!end&&ticket!==0n)||end&&!ticket)throw Error('invalid learning state');
+ return {unit,slot,active,pending,off,end,mask,playing,ticket,remaining,ack,result,smart:!!(f&16)};
+}
+function encodeLearn(q,op,mode=0){if(!q||!UNIT.test(q.unit)||q.slot<1||q.slot>8||q.ticket===0n||!Number.isInteger(op)||!((q.pending&&q.mask>=1&&q.mask<=15&&((op>=1&&op<=5&&(mode===0||q.smart&&(mode===3||mode===4||mode===5||mode===7&&op<=2||(mode===8||mode===9)&&op>=3)))||q.smart&&op===7&&mode===6))||(q.end&&op===6&&q.mask===0&&mode===0)))throw Error('invalid learning request');const b=new Uint8Array(20),v=new DataView(b.buffer);for(const [i,c] of [...('SLW1'+q.unit)].entries())b[i]=c.charCodeAt(0);v.setBigUint64(8,q.ticket,true);b[16]=q.slot;b[17]=op;b[18]=q.mask;b[19]=mode;return b;}
+
+const CONTROL_STATE='70c17326-fdaa-4ea6-99ac-4704d434f605',CONTROL_CMD='70c17327-fdaa-4ea6-99ac-4704d434f605';
+function decodeControl(v,unit){
+ if(!(v instanceof DataView)||v.byteLength!==32||!UNIT.test(unit)||String.fromCharCode(...new Uint8Array(v.buffer,v.byteOffset,8))!=='SLY1'+unit)throw Error('bad control frame');
+ const slot=v.getUint8(8),flags=v.getUint8(9),display=v.getUint8(10),revision=v.getUint32(11,true),ticket=v.getBigUint64(15,true),ack=v.getBigUint64(23,true),result=v.getUint8(31);
+ if(slot<1||slot>8||flags>15||flags&&!(flags&1)||display>31||!!ticket!==!!(flags&1)||result>3||!!ack!==!!result)throw Error('bad control state');
+ return {unit,slot,flags,display,revision,ticket,ack,result};
+}
+function encodeControl(q,op,index=0,arg=0,label=''){
+ if(!q||!UNIT.test(q.unit)||q.slot<1||q.slot>8||!q.ticket||!(q.flags&1)||!Number.isInteger(op)||!Number.isInteger(index)||!Number.isInteger(arg))throw Error('操作できません');
+ const extra=new TextEncoder().encode(label.trim());
+ const valid=(op===1||op===2)?index>=0&&index<6&&arg>=1&&arg<=16:op===3?index>=0&&index<6&&arg>=0&&arg<=11&&extra.length>0&&extra.length<=24&&!extra.some(x=>x<32):op===4?index===0&&arg===165:op===5?index===0&&arg>=0&&arg<=31&&!!(q.flags&2):op===6?index===0&&!arg&&!!(q.flags&4):op===7?index===0&&!arg&&!!(q.flags&8):false;
+ if(!valid||op!==3&&extra.length)throw Error('設定内容を確認してください');
+ const b=new Uint8Array(20+extra.length),v=new DataView(b.buffer);b.set(new TextEncoder().encode('SLX1'+q.unit));v.setBigUint64(8,q.ticket,true);b[16]=q.slot;b[17]=op;b[18]=index;b[19]=arg;b.set(extra,20);return b;
+}
+const STORAGE='slona-ble-registered-v1';
+function loadChoice(storage){try{const x=JSON.parse(storage.getItem(STORAGE));return x&&UNIT.test(x.unit)&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=256?x:null}catch{return null}}
+class BleClient{
+ constructor({bt,storage,secure,onStatus,onData,onClear,onLearn,onControl,now=()=>Date.now(),timeoutMs=10000}){
+  this.bt=bt;this.storage=storage;this.secure=secure;this.onStatus=onStatus;this.onData=onData;this.onLearn=onLearn||(()=>{});this.learnState=this.learnCommand=this.learnData=null;this.learnAt=0;this.onControl=onControl||(()=>{});this.controlState=this.controlCommand=this.controlData=null;this.controlAt=0;this.onClear=onClear||(()=>{});this.now=now;this.timeoutMs=timeoutMs;this.saved=loadChoice(storage);this.epoch=0;this.busy=false;this.next=0;this.delay=1000;this.device=null;this.pendingConnect=null;this.stats=null;this.detail=null;this.cb=null;this.last=0;this.lastFrame=null;
+ }
+ status(kind,reason=''){this.onStatus({kind,reason,last:this.last,unit:this.saved?.unit||''})}
+ supported(){return !!(this.secure&&this.bt&&typeof this.bt.requestDevice==='function')}
+ check(e){if(e!==this.epoch)throw Error('cancelled')}
+ async wait(op,epoch,late){let timer;try{return await Promise.race([Promise.resolve(op).then(v=>{if(epoch!==this.epoch){late?.(v);throw Error('cancelled')}return v}),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('timeout')),this.timeoutMs))])}finally{clearTimeout(timer)}}
+ disconnect(){
+  const d=this.device;if(this.cb&&d)d.removeEventListener?.('gattserverdisconnected',this.cb);this.cb=null;this.stats=this.detail=this.learnState=this.learnCommand=this.learnData=null;this.learnAt=0;this.onLearn(null,0);this.controlState=this.controlCommand=this.controlData=null;this.controlAt=0;this.onControl(null,0);this.device=null;
+  try{if(d?.gatt?.connected)d.gatt.disconnect()}catch{}
+ }
+ forget(){++this.epoch;this.disconnect();this.saved=null;this.last=0;this.lastFrame=null;this.next=0;this.delay=1000;try{this.storage.removeItem(STORAGE)}catch{}this.onClear();this.status('idle')}
+ remember(unit,id){this.saved={unit,id};try{this.storage.setItem(STORAGE,JSON.stringify(this.saved))}catch{}}
+ async attach(d,unit,e){
+  this.check(e);if(!d||!d.gatt||typeof d.id!=='string'||!d.id||(d.name&&d.name!=='SloNa'+unit))throw Error('unexpected BLE device');
+  if(this.saved&&(this.saved.unit!==unit||this.saved.id!==d.id))throw Error('forget previous device before pairing a new one');
+  if(this.pendingConnect)throw Error("Previous BLE connection attempt is still completing");
+  this.disconnect();this.device=d;
+  this.cb=()=>{if(this.device!==d)return;++this.epoch;this.disconnect();this.failed('BLE disconnected')};d.addEventListener?.('gattserverdisconnected',this.cb);
+  let expired=false;const connect=d.gatt.connect();this.pendingConnect=connect;
+  // A timed-out connection must settle before another attempt, and a late connection must close.
+  connect.then(()=>{if(expired||e!==this.epoch||this.device!==d){if(d.gatt.connected)d.gatt.disconnect()}},()=>{}).finally(()=>{if(this.pendingConnect===connect)this.pendingConnect=null});
+  let g;try{g=await this.wait(connect,e)}catch(err){expired=true;throw err}
+  this.check(e);const svc=await this.wait(g.getPrimaryService(SERVICE),e);this.stats=await this.wait(svc.getCharacteristic(STATS),e);
+  this.detail=await this.wait(svc.getCharacteristic(DETAIL),e);this.check(e);
+  try{this.learnState=await this.wait(svc.getCharacteristic(LEARN_STATE),e);this.learnCommand=await this.wait(svc.getCharacteristic(LEARN_CMD),e)}catch{this.check(e);this.learnState=this.learnCommand=null}this.check(e);
+  try{this.controlState=await this.wait(svc.getCharacteristic(CONTROL_STATE),e);this.controlCommand=await this.wait(svc.getCharacteristic(CONTROL_CMD),e)}catch{this.check(e);this.controlState=this.controlCommand=null}this.check(e);
+  const data=await this.read(unit,e);if(!data.configured)throw Error('Wi-Fi initial setup required');
+  this.remember(unit,d.id);this.delay=1000;this.next=0;this.status('connected');return true;
+ }
+ async read(unit,e){
+  this.check(e);
+  const data=decodeStats(await this.wait(this.stats.readValue(),e),unit);this.check(e);
+  if(!data.configured)throw Error('Wi-Fi initial setup required');
+  let detail=null;
+  try{const value=decodeDetail(await this.wait(this.detail.readValue(),e),unit);if(value.seq===data.seq&&value.slot===data.slot)detail=value}catch(err){this.check(e)}
+  this.check(e);
+  // The device publishes a new sequence each second even while the counters are idle.
+  // A repeated GATT read proves the link is up, not that the capture snapshot is fresh.
+  const t=this.now(),f=this.lastFrame;
+  if(!f||f.unit!==unit||f.slot!==data.slot||f.seq!==data.seq||t<this.last){
+   this.lastFrame={unit,slot:data.slot,seq:data.seq};this.last=t;
+  }else if(t-this.last>5000){throw Error('本体データの更新待ち')}
+  this.onData(data,detail,this.last);await this.readLearn(unit,data.slot,e);await this.readControl(unit,data.slot,e);return data;
+ }
+
+ async readControl(unit,slot,e){
+ if(!this.controlState||!this.controlCommand){this.controlData=null;this.controlAt=0;this.onControl(null,0);return null}
+ try{const q=decodeControl(await this.wait(this.controlState.readValue(),e),unit);this.check(e);if(q.slot!==slot)throw Error('profile changed');this.controlData=q;this.controlAt=this.now();this.onControl(q,this.controlAt);return q}
+ catch{this.check(e);this.controlData=null;this.controlAt=0;this.onControl(null,0);return null}
+ }
+ async sendControl(op,index,arg,label,shown){
+ const epoch=this.epoch;
+ for(let i=0;this.busy&&i<40;i++){await new Promise(r=>setTimeout(r,50));this.check(epoch)}
+ if(this.busy)throw Error('通信中です。少し待ってください');
+ const q=this.controlData;if(!this.saved||!this.device?.gatt?.connected||!this.controlCommand||!q||!shown||q.slot!==shown.slot||q.unit!==shown.unit||q.revision!==shown.revision||this.now()-this.controlAt>3000||this.now()-this.controlAt<0)throw Error('本体の接続を確認してください');
+ this.busy=true;
+ try{
+ const bytes=encodeControl(q,op,index,arg,label),ch=this.controlCommand,send=typeof ch.writeValueWithResponse==='function'?ch.writeValueWithResponse.bind(ch):typeof ch.writeValue==='function'?ch.writeValue.bind(ch):null;
+ if(!send)throw Error('このブラウザは書き込み非対応です');
+ await this.wait(send(bytes),epoch);
+ for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,180));this.check(epoch);const next=await this.readControl(q.unit,q.slot,epoch);if(next?.ack===q.ticket){if(next.result!==1)throw Error(next.result===3?'本体の保存に失敗しました':'操作できませんでした。表示を確認してください');await this.read(q.unit,epoch);return true}}
+ throw Error('結果を確認できません。本体の表示を確認してください');
+ }finally{this.busy=false}
+ }
+ async readLearn(unit,slot,e){
+  if(!this.learnState||!this.learnCommand){this.learnData=null;this.learnAt=0;this.onLearn(null,0);return null}
+  try{const q=decodeLearn(await this.wait(this.learnState.readValue(),e),unit);this.check(e);if(q.slot!==slot)throw Error('learning profile changed');this.learnData=q;this.learnAt=this.now();this.onLearn(q,this.learnAt);return q}
+  catch{this.check(e);this.learnData=null;this.learnAt=0;this.onLearn(null,0);return null}
+ }
+ async sendLearning(op,shown,mode=0){
+  if(this.busy)throw Error('通信中です。もう一度タップしてください。');
+  const q=this.learnData,t=this.now();if(!this.saved||!this.device?.gatt?.connected||!this.learnCommand||!q||!shown||q.ticket!==shown.ticket||q.slot!==shown.slot||q.unit!==shown.unit||t-this.learnAt<0||t-this.learnAt>3000||q.off&&q.remaining<=t-this.learnAt)throw Error('信号の状態が変化しました。最新の表示を確認してください。');
+  const bytes=encodeLearn(q,op,mode),e=this.epoch;this.busy=true;
+  try {
+   const ch=this.learnCommand,send=typeof ch.writeValueWithResponse==='function'?ch.writeValueWithResponse.bind(ch):typeof ch.writeValue==='function'?ch.writeValue.bind(ch):null;
+   if(!send)throw Error('このブラウザはBluetooth書き込みに非対応です。');
+   await this.wait(send(bytes),e);this.check(e);
+   for(let i=0;i<9;i++){await new Promise(r=>setTimeout(r,300));this.check(e);const next=await this.readLearn(q.unit,q.slot,e);if(next?.ack===q.ticket){if(next.result===1)return true;throw Error(next.result===3?'本体の保存に失敗しました。':'信号が変わったため操作は受け付けられませんでした。');}}
+   throw Error('反映を確認できません。自動再送せず、本体の表示を確認してください。');
+  }finally{this.busy=false}
+ }
+ failed(reason){this.status('offline',reason);this.next=this.now()+this.delay;this.delay=Math.min(15000,2*this.delay)}
+ async manual(unit){
+  if(this.busy)return false;
+  unit=unit.trim().toUpperCase();if(!UNIT.test(unit)){this.status('idle','個体番号を確認してください');return false}
+  if(this.saved&&unit!==this.saved.unit){this.status('idle','登録解除してから別の個体を選択してください');return false}
+  if(!this.supported()){this.status('unsupported','BLE非対応のブラウザ');return false}
+  this.busy=true;const e=++this.epoch;this.status('connecting','機器選択・ペアリング');
+  try{
+   const d=await this.bt.requestDevice({filters:[{name:'SloNa'+unit,services:[SERVICE]}]});this.check(e);return await this.attach(d,unit,e)
+  }catch(err){if(e===this.epoch){this.disconnect();this.failed(err?.message||'BLE connection failed')}return false}
+  finally{this.busy=false}
+ }
+ async tick(){
+  if(this.busy||!this.saved||this.now()<this.next)return false;
+  if(!this.supported()){this.status('unsupported','BLE非対応のブラウザ');this.next=this.now()+15000;return false}
+  this.busy=true;const e=this.epoch;
+  try{
+   if(this.device?.gatt?.connected&&this.stats&&this.detail){await this.read(this.saved.unit,e);this.delay=1000;this.status('connected');return true}
+   this.status('connecting','登録済みの機器へ再接続');
+   if(typeof this.bt.getDevices!=='function'){this.status('manual','このブラウザでは機器選択ボタンで再接続');this.next=this.now()+15000;return false}
+   const devices=await this.wait(this.bt.getDevices(),e),d=devices.find(x=>x.id===this.saved.id);
+   if(!d)throw Error('登録済み機器の許可なし。手動で選択してください');
+   return await this.attach(d,this.saved.unit,e);
+  }catch(err){if(e===this.epoch){this.disconnect();this.failed(err?.message||'BLE disconnected')}return false}
+  finally{this.busy=false}
+ }
+}
+if(typeof module!=='undefined')module.exports={SERVICE,STATS,DETAIL,UNIT,decodeStats,decodeDetail,decodeLearn,encodeLearn,LEARN_STATE,LEARN_CMD,CONTROL_STATE,CONTROL_CMD,decodeControl,encodeControl,loadChoice,BleClient};
+
+const Transport=(()=>{
+ const valid=u=>typeof u==='string'&&/^[AMZ](00[1-9]|0[1-9][0-9]|[1-9][0-9]{2})$/.test(u);
+ const parse=hash=>{const q=new URLSearchParams(hash.replace(/^#/,'').slice(0,180));const u=q.get('unit');return {unit:valid(u)&&q.getAll('unit').length===1?u:'',bad:q.has('unit')&&(!valid(u)||q.getAll('unit').length!==1),view:['0','1','2'].includes(q.get('view'))?Number(q.get('view')):0}};
+ const fragment=(u,v)=>{if(!valid(u))throw Error('unit');return '#unit='+u+'&view='+([0,1,2].includes(v)?v:0)};
+ const website='https://marller364.github.io/SloNaCounter-Bluetooth/';
+ const ble=(u,v)=>website+fragment(u,v);
+ const wifi=(u,v)=>'http://192.168.4.1/'+fragment(u,v);
+ return {valid,parse,ble,wifi,website};
+})(); 
+const via=Transport.parse(location.hash),handoffUnit=via.unit;
+
+const $=x=>document.getElementById(x),fmt=x=>Number.isSafeInteger(x)?x.toLocaleString('ja-JP'):'—';
+const kinds=['big','reg','at','art','rt'],accents=['var(--hitB)','var(--hitR)','var(--hitAT)','var(--hitART)','var(--hitRT)'];
+const colors=['#14161f','#f3f5f6','#ff5268','#42da99','#ffce41','#62b5ff','#ee86ce','#ff9347','#62dafa','#126247','#9c213a','#7846b9'];
+const make=(tag,parent,txt='',cls='')=>{const x=document.createElement(tag);x.textContent=txt;if(cls)x.className=cls;parent.appendChild(x);return x};
+let current=null,detail=null,tab=via.view,received=0,connected=false;
+const panes=kinds.map((k,i)=>{let x=make('span',$('types'),k.toUpperCase());x.style.color=accents[i];return {x,n:make('strong',x,'—'),p:make('small',x,'—')}});
+const cards=Array.from({length:6},(_,i)=>{const box=make('div',$('pads'),'','pad'),name=make('button',box,'?','edit'),l=make('label',box),value=make('b',l),p=make('small',l),keys=make('div',box,'','keys'),minus=make('button',keys,'−'),plus=make('button',keys,'＋');name.onclick=()=>openEdit(i);minus.onclick=()=>queueCount(2,i);plus.onclick=()=>queueCount(1,i);return {box,name,value,p,minus,plus}});
+const selection={theme:'themePreset',mode:'themeMode',font:'themeFont',frame:'themeFrame'};let a={};try{a=JSON.parse(localStorage.getItem('slona-appearance-v1')||'{}')||{}}catch{}
+for(const [k,id] of Object.entries(selection)){const sel=$(id);if([...sel.options].some(o=>o.value===a[k]))sel.value=a[k];document.documentElement.dataset[k]=sel.value;sel.onchange=()=>{document.documentElement.dataset[k]=sel.value;a[k]=sel.value;try{localStorage.setItem('slona-appearance-v1',JSON.stringify(a))}catch{}render()}}
+function odds(n){return current?.configured&&!current.storageFault&&!current.pending&&!current.uncertainG&&n>0&&current.g>=0?'1/'+(current.g/n).toFixed(1):'—'}
+function ratio(el,t){el.replaceChildren();const i=t.indexOf('/');if(i<0)el.textContent=t;else{el.append(t.slice(0,i));make('i',el,'/','odds-slash');el.append(t.slice(i+1))}}
+function graph(){
+ const canvas=$('plot'),w=canvas.clientWidth||640,h=canvas.clientHeight||240,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+ const style=getComputedStyle(document.documentElement),fg=style.getPropertyValue('--muted'),grid=style.getPropertyValue('--grid'),line=style.getPropertyValue('--graph');
+ const points=detail?.graph||[];ctx.fillStyle=fg;ctx.font='12px system-ui';
+ if(points.length<2){ctx.fillText('グラフ取得待ち',10,25);return}
+ const min=Math.min(0,...points.map(p=>p.net)),max=Math.max(min+1,...points.map(p=>p.net)),first=points[0].g,last=points.at(-1).g;
+ const X=g=>45+(w-55)*(g-first)/Math.max(1,last-first),Y=v=>8+(h-30)*(max-v)/(max-min);
+ ctx.strokeStyle=grid;for(const n of new Set([min,0,max]))if(n>=min&&n<=max){ctx.beginPath();ctx.moveTo(45,Y(n));ctx.lineTo(w-10,Y(n));ctx.stroke();ctx.fillText(fmt(n),0,Y(n)+4)}
+ ctx.strokeStyle=line;ctx.lineWidth=2;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(X(p.g),Y(p.net)):ctx.moveTo(X(p.g),Y(p.net)));ctx.stroke();
+ ctx.fillText(fmt(first)+'G',45,h-3);ctx.textAlign='right';ctx.fillText(fmt(last)+'G',w-10,h-3);
+}
+function paintC3Signal(){const el=$("c3Signal"),age=received?Date.now()-received:Infinity;const live=connected&&age>=0&&age<=5000;const label=live?"本体と通信正常":"本体の応答なし";el.dataset.live=String(live);el.setAttribute("aria-label",label);el.title=label;}
+function render(){paintC3Signal();
+ const s=current||{};$('machine').textContent=s.machine||'未接続';$('current').textContent=fmt(s.currentG);$('net').textContent=fmt(s.net);$('games').textContent=fmt(s.g);
+ $('net').classList.toggle('positive',s.net>=0);$('net').classList.toggle('negative',s.net<0);
+ $('rate').textContent=s.configured&&!s.storageFault&&s.in>0?(100*s.out/s.in).toFixed(1)+'%':'—';ratio($('sum'),s.measured==null||(s.measured&3)===3?odds((s.big||0)+(s.reg||0)):'—');
+ panes.forEach((p,i)=>{p.x.hidden=!((s.display??3)&1<<i);const measured=s.measured==null||!!(s.measured&(1<<i));p.n.textContent=measured?fmt(s[kinds[i]]):'—';ratio(p.p,measured?odds(s[kinds[i]]):'—')});
+ cards.forEach((c,i)=>{const a=s.manual?.[i];c.name.textContent=a?.label||'—';c.plus.style.setProperty('--tone',a?colors[a.color]:'');c.plus.style.color=a&&[0,9,10,11].includes(a.color)?'white':'#101521';c.value.textContent=fmt(a?.value);ratio(c.p,odds(a?.value))});
+ $('caption').textContent=['スランプグラフ','当選履歴','小役カウンター'][tab];$('next').textContent=['当選履歴へ ›','小役へ ›','グラフへ ›'][tab];['plot','bars','pads'].forEach((k,i)=>$(k).hidden=i!==tab);
+ if(tab===0)graph();
+ if(tab===1){$('bars').replaceChildren();for(const h of detail?.history||[]){const c=make('div',$('bars'));c.style.color=accents[['B','R','AT','ART','RT'].indexOf(h.kind)];for(let j=0;j<Math.max(1,Math.min(10,Math.ceil(h.g/100)));j++)make('i',c);make('b',c,h.kind);make('small',c,fmt(h.g)+'G');make('small',c,h.award===null?'—':(h.award>0?'+':'')+fmt(h.award)+'枚'+(h.live?'…':''),'award')}}
+ $('foot').textContent=!connected?'Bluetooth未接続（表示は最終受信値）':tab===0?(detail?'本体の履歴から抽出・最大16点':'本体の履歴取得待ち'):tab===1?(detail?'本体の当選履歴・最大10件':'本体の履歴取得待ち'):'小役カウンター';paintLearn();paintControl();
+}
+
+let learn=null,learnAt=0,learnDeferred=0n,learnSending=false,learnMessage='';
+function receiveLearn(q,t){if(q?.ticket!==learn?.ticket){learnDeferred=0n;learnMessage='';$('bleSignalMode').value=q?.off?'4':'0'}learn=q;learnAt=t;paintLearn();}
+function paintLearn(){
+ const q=learn,age=Date.now()-learnAt,available=!!(connected&&q&&q.slot===current?.slot&&age>=0&&age<=3000&&q.active);
+ $('bleLearnControls').hidden=!available;
+ const popup=$('bleLearnDialog');$('bleSignalGroup').hidden=!q?.smart;$('bleLearnIgnore').hidden=!q?.smart;const mode=Number($('bleSignalMode').value);if(!available||!q.pending){if(popup.open)popup.close();learnDeferred=0n;}
+ if(!available)return;
+ const phase=['通常','BIG','REG','AT','ART','RT'][q.playing],pins=['③','④','⑤','⑦'].filter((_,i)=>q.mask&(1<<i)).join(''),remain=q.off?Math.max(0,Math.ceil((q.remaining-age)/1000)):0;
+ $('bleLearnStatus').textContent=q.pending?pins+(q.off?' OFF / '+remain+'秒':' ON'):phase==='通常'?'簡単設定 · 信号待ち':phase+'中';
+ $('bleLearnEnd').disabled=!q.end||learnSending||!q.ticket;
+ $('bleLearnReview').hidden=!q.pending||!q.ticket||popup.open;
+ $('bleLearnReview').disabled=learnSending||q.off&&!remain;
+ $('bleLearnTitle').textContent=q.off?pins+' OFF · 残り '+remain+'秒':pins+' ON　何が当たった？';
+ $('bleLearnNote').textContent=learnSending?'本体への登録結果を確認中…':learnMessage||(q.off?'10秒以内に当選を選択してください。':'実機の表示に合わせて選択してください。');
+ for(const b of $('bleLearnChoices').children)b.disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain||q.smart&&(mode===7&&Number(b.dataset.op)>2||[8,9].includes(mode)&&Number(b.dataset.op)<=2);$('bleLearnIgnore').disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain;
+ if(q.pending&&q.ticket&&(!q.off||remain)&&!popup.open&&learnDeferred!==q.ticket&&!document.querySelector('dialog[open]'))popup.showModal();
+}
+async function chooseLearn(op,mode=0){
+ if(learnSending||!learn)return;const q=learn;learnSending=true;learnMessage='';paintLearn();try{await client.sendLearning(op,q,mode);learnMessage='登録しました。'}catch(e){learnMessage=e.message||'反映を確認できません。';}finally{learnSending=false;paintLearn();if(learnMessage&&!$('bleLearnDialog').open)$('stateMessage').textContent=learnMessage;}
+}
+$('bleLearnLater').onclick=()=>{learnDeferred=learn?.ticket||0n;$('bleLearnDialog').close();paintLearn()};
+$('bleLearnDialog').oncancel=e=>{e.preventDefault();$('bleLearnLater').click()};
+$('bleLearnReview').onclick=()=>{learnDeferred=0n;paintLearn()};
+$('bleLearnEnd').onclick=()=>chooseLearn(6);
+for(const b of $('bleLearnChoices').children)b.onclick=()=>chooseLearn(Number(b.dataset.op),learn?.smart?Number($('bleSignalMode').value):0);
+$('bleSignalMode').onchange=paintLearn;$('bleLearnIgnore').onclick=()=>chooseLearn(7,6);
+
+let control=null,controlAt=0,controlSending=false,editIndex=0,dialogContext=null,countQueue=[],draining=false,controlMessage="";
+const colorNames={1:'白',8:'水',4:'黄',7:'橙',3:'緑',9:'深緑',2:'赤',10:'深赤',11:'紫'};
+function receiveControl(q,t){control=q;controlAt=t;paintControl()}
+function writable(){return !!(connected&&control&&control.slot===current?.slot&&Date.now()-controlAt>=0&&Date.now()-controlAt<=3000&&control.flags&1&&control.ticket)}
+function paintControl(){
+ const ok=writable()&&!controlSending&&!draining,tap=writable()&&countQueue.length<16;
+ for(let i=0;i<cards.length;i++){const c=cards[i];c.name.disabled=!ok;c.plus.disabled=!tap;c.minus.disabled=!tap||!(current?.manual?.[i]?.value>0)}
+ $('bleSetting').disabled=$('bleData').disabled=!ok;
+ for(const id of ['bleEditSave','bleResetManual','bleConfirmReset'])$(id).disabled=!ok;
+ $('bleDisplaySave').disabled=!ok||!(control?.flags&2);$('bleCheckpoint').disabled=!ok||!(control?.flags&4);$('bleLearnStart').disabled=!ok||!(control?.flags&8);
+ $('bleSummary').disabled=!connected||!current;
+ $('controlNotice').textContent=controlMessage;for(const p of document.querySelectorAll('.controlNotice'))p.textContent=controlMessage;
+ if(!connected)for(const id of ['bleEdit','bleSettings','bleDataDialog','bleConfirm'])if($(id).open)$(id).close();
+}
+function openEdit(i){if(!writable())return;editIndex=i;dialogContext={...control};const v=current.manual[i];$('bleName').value=v.label;$('bleColor').replaceChildren();for(const [key,name] of Object.entries(colorNames)){const o=make('option',$('bleColor'),name);o.value=key;}if(!Object.hasOwn(colorNames,v.color)){const o=make('option',$('bleColor'),'現在の色');o.value=v.color;}$('bleColor').value=String(v.color);$('bleEdit').showModal()}
+async function queueCount(op,index){
+ if(!writable()||countQueue.length>=16)return;
+ const scope={unit:control.unit,slot:control.slot};countQueue.push({op,index,...scope});
+ if(draining){paintControl();return}draining=true;paintControl();
+ try{while(countQueue.length){
+  const x=countQueue.shift();if(!writable()||control.slot!==x.slot||control.unit!==x.unit)throw Error('接続が変わりました');
+  let n=1;while(countQueue.length&&n<16&&countQueue[0].op===x.op&&countQueue[0].index===x.index&&countQueue[0].unit===x.unit&&countQueue[0].slot===x.slot){countQueue.shift();n++}
+  if(!await changeControl(x.op,x.index,n,'',control))throw Error(controlMessage||'反映を確認できません');
+ }}catch(e){if(countQueue.length)controlMessage=e.message+'（未送信のタップは取り消しました）';countQueue=[];}
+ finally{draining=false;paintControl()}
+}
+async function changeControl(op,index=0,arg=0,label='',shown=control){
+ if(controlSending||!writable())return false;controlSending=true;controlMessage='通信中…';paintControl();
+ try{await client.sendControl(op,index,arg,label,shown);controlMessage='本体に反映しました。';return true}
+ catch(e){controlMessage=e.message||'結果を確認できません。';return false}
+ finally{controlSending=false;paintControl()}
+}
+$('bleEditSave').onclick=async()=>{if(await changeControl(3,editIndex,Number($('bleColor').value),$('bleName').value,dialogContext))$('bleEdit').close()};
+$('bleSetting').onclick=()=>{if(!writable())return;dialogContext={...control};let x=$('bleDisplay');if(![...x.options].some(o=>Number(o.value)===control.display)){const o=make('option',x,'現在の設定');o.value=control.display;}x.value=control.display;$('bleSettings').showModal()};
+$('bleDisplaySave').onclick=async()=>{if(await changeControl(5,0,Number($('bleDisplay').value),'',dialogContext))$('bleSettings').close()};
+$('bleLearnStart').onclick=async()=>{if(await changeControl(7,0,0,'',dialogContext))$('bleSettings').close()};
+$('bleData').onclick=()=>{if(writable()){dialogContext={...control};$('bleDataDialog').showModal()}};
+$('bleCheckpoint').onclick=async()=>{if(await changeControl(6,0,0,'',dialogContext))$('bleDataDialog').close()};
+$('bleResetManual').onclick=()=>{$('bleDataDialog').close();$('bleConfirm').showModal()};
+$('bleConfirmReset').onclick=async()=>{if(await changeControl(4,0,165,'',dialogContext))$('bleConfirm').close()};
+$('bleSummary').onclick=()=>{if(!connected||!current)return;const data={format:'slona-ble-summary-v1',note:'集計のみ・復元用ではありません',time:new Date().toISOString(),...current,graph:detail?.graph||[],recent:detail?.history||[]};const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='SloNa-'+current.unit+'-summary.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
+const label={connected:'Bluetooth接続中',connecting:'Bluetooth接続準備中',offline:'Bluetooth未接続・再接続待ち',manual:'Bluetooth機器選択が必要',unsupported:'このブラウザではBluetoothを利用できません',idle:'機器選択待ち'};
+const client=new BleClient({bt:navigator.bluetooth,secure:window.isSecureContext,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},onLearn:receiveLearn,onControl:receiveControl,onStatus:x=>{
+ connected=x.kind==='connected';const stateNote=connected&&current?(current.storageFault?' / 本体保存異常':current.pending?' / 学習確認待ち':current.uncertainG?' / 未確定Gあり':!current.armed?' / 本体の計測停止中':''):'';const t=(label[x.kind]||x.kind)+(x.reason?' / '+x.reason:'')+stateNote+(received?' / 最終受信 '+new Date(received).toLocaleTimeString('ja-JP'):'');
+ $('stateMessage').textContent=t;$('bluetoothStatus').textContent=t;render()
+},onData:(s,d,t)=>{current=s;detail=d;received=t;connected=true;render()},onClear:()=>{current=null;detail=null;received=0;connected=false;render()}});
+$('next').onclick=()=>{tab=(tab+1)%3;render()};$('deckHeader').addEventListener('click',e=>{if(tab===2&&!e.target.closest('button,input,select')){tab=0;render()}});function wifiTarget(){const u=current?.unit||handoffUnit||client.saved?.unit||$('unit').value;if(!Transport.valid(u)||via.bad)return '';return Transport.wifi(u,tab)}
+function updateWifiLinks(){const u=current?.unit||handoffUnit||client.saved?.unit||$('unit').value;const v=wifiTarget();for(const id of ['wifiSwitch','wifiManage']){const a=$(id);if(v)a.href=v;else a.removeAttribute('href');} $('wifiSwitchHint').textContent=v?'必要な場合はスマホのWi-Fi設定でSloNa'+u+'に接続してください。':'';}
+for(const id of ['wifiSwitch','wifiManage'])$(id).onclick=e=>{updateWifiLinks();if(!wifiTarget())e.preventDefault()};
+$('unit').oninput=updateWifiLinks;
+$('link').onclick=()=>{updateWifiLinks();$('connection').showModal()};$('pair').onclick=()=>{if(via.bad)return;const u=handoffUnit||$('unit').value;if(!Transport.valid(u))return;if(client.saved&&client.saved.unit!==u)client.forget();client.manual(u)};
+$('forget').onclick=()=>{client.forget();$('unit').value=handoffUnit||'';updateWifiLinks()};
+if(handoffUnit){$('unit').value=handoffUnit;$('unit').readOnly=true;}
+if(via.bad){$('pair').disabled=true;$('connection').showModal();$('bluetoothStatus').textContent='個体番号が無効です。正しいリンクから開いてください。';}
+else if(client.saved&&(!handoffUnit||client.saved.unit===handoffUnit)){if(!handoffUnit)$('unit').value=client.saved.unit;client.tick()}else{$('connection').showModal();if(handoffUnit)$('bluetoothStatus').textContent='SloNa'+handoffUnit+' を選択してください。';}
+updateWifiLinks();$('viewerAddress').value=Transport.website+(handoffUnit?'#unit='+handoffUnit+'&view='+tab:'');$('viewerAddress').onclick=()=>$('viewerAddress').select();$('unsupportedHelp').hidden=client.supported();
+if(!client.supported())client.status('unsupported','HTTPS等の安全なWeb環境とWeb Bluetooth対応ブラウザが必要。Wi-Fi画面は利用できます。');
+window.addEventListener('hashchange',()=>{++client.epoch;client.disconnect();location.reload()});
+setInterval(()=>{if(received&&Date.now()-received>5000&&connected){connected=false;$('stateMessage').textContent='受信保留 / 最終受信 '+new Date(received).toLocaleTimeString('ja-JP');render()}paintLearn();paintControl();if(!via.bad&&(!handoffUnit||!client.saved||client.saved.unit===handoffUnit))client.tick()},1000);
+document.addEventListener("visibilitychange",paintC3Signal);
+window.addEventListener('resize',()=>{if(tab===0)graph()});render();if(document.fonts)document.fonts.ready.then(render);
+</script><script>if(location.protocol==="https:"&&location.hostname==="marller364.github.io"&&location.pathname.startsWith("/SloNaCounter-Bluetooth/")&&"serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{})}</script></body></html>

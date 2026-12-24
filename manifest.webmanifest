@@ -1,0 +1,10 @@
+{
+  "name": "SloNaCounter Bluetooth",
+  "short_name": "SloNa BT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#15202b",
+  "theme_color": "#15202b",
+  "lang": "ja"
+}
