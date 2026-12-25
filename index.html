@@ -233,6 +233,11 @@ html[data-font]:not([data-font=normal]):not([data-font=mono]) .odds-slash{top:-.
 #btStatus:empty{display:none}
 #setup[data-first] #setupHeader form{display:none}#setup[data-first] #wizardSetupBack{width:auto;margin:0;padding:4px 8px}#setup[data-first] #setupData{margin-top:4px;gap:5px}#setup[data-first] #customBox{margin-top:0}#setup[data-first] #channels label{margin:3px 0}
 #setup[data-method=simple] #bigLabel,#setup[data-method=simple] #regLabel,#setup[data-method=simple] #wizardAssist{display:none!important}.bleFlow{display:grid;gap:8px}.bleFlow section{border:1px solid var(--edge,#40566a);padding:8px;border-radius:6px}.bleFlow section p{margin:5px 0;font-size:12px;line-height:1.42}.bleFlow section button{min-height:38px}.bleFlow #bleFlowSteps{display:grid;gap:8px}.bleFlow [hidden]{display:none!important}.bleFlow button[aria-pressed="true"]{outline:2px solid var(--accent,#7bc8ed);outline-offset:-2px}.bleFlow #blePair{font-size:12px;margin-left:5px}.bleFlow #blePairInfo{user-select:text;overflow-wrap:anywhere}.bleFlow #bleBluefy,.bleFlow #bleOpen{width:100%}#networkWizard,#networkInstall{width:min(94vw,520px);max-height:88dvh;overflow:auto}#networkWizard [hidden],#networkInstall [hidden]{display:none!important}#networkWizard input,#networkWizard select{width:100%;max-width:100%;box-sizing:border-box}#networkWizard a{color:var(--accent);overflow-wrap:anywhere}
+/* Active bonus: only a colored inset frame pulses; digits and surfaces remain stable. */
+#types>span{position:relative}
+#types>span.bonus-active::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;border:2px solid currentColor;opacity:.8;animation:bonusFramePulse 1.6s ease-in-out infinite}
+@keyframes bonusFramePulse{0%,100%{opacity:.28}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#types>span.bonus-active::after{animation:none;opacity:1}}
 
 .tiles button:disabled{opacity:1;cursor:default}#types{display:flex;gap:1px}#types>span{flex:1}#pads .pad label{padding:2px}#pads .keys button{touch-action:manipulation}#controlNotice{margin:0;min-height:0;font-size:11px}#controlNotice:empty,.controlNotice:empty{display:none}#deck:has(#pads:not([hidden])) #foot{display:none}body:has(#controlNotice:not(:empty)) #layout{height:calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0}body:has(#controlNotice:not(:empty)):has(#bleLearnControls:not([hidden])) #layout{height:calc(100dvh - 142px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0}#bleEdit,#bleSettings,#bleDataDialog,#bleConfirm{max-height:90dvh;overflow:auto}#bleSettings button,#bleDataDialog button,#bleConfirm button{display:block;width:100%;margin:5px 0}#bleEdit select,#bleSettings select{width:100%}#connection a{display:block;padding:12px;color:var(--accent)}#connection select{width:100%}#bleLearnControls{font-size:12px;margin:2px 0 4px}#bleLearnControls button{font-size:12px;min-height:32px;padding:3px 8px}.bleLearnChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.bleLearnChoices button{font-size:19px;font-weight:bold;color:var(--hitB);border-color:currentColor}.bleLearnChoices [data-op="2"]{color:var(--hitR)}.bleLearnChoices [data-op="3"],.bleLearnChoices [data-op="4"]{color:var(--hitAT)}.bleLearnChoices [data-op="5"]{color:var(--hitRT)}#bleLearnStatus{flex:1;min-width:0}body:has(#bleLearnControls:not([hidden])) #layout{height:calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}</style><body>
 <header><h1>SloNaCounter</h1><strong id="machine">未接続</strong><button id="link" type="button">接続設定<span id="c3Signal" class="c3-signal" role="img" aria-label="本体の応答待ち" title="本体の応答待ち"></span></button></header>
@@ -275,13 +280,14 @@ function header(r,magic,unit){
 }
 function decodeStats(view,unit){
  const r=reader(view),s=header(r,'SLB2',unit),f=r.u8();
- if(f>63)throw Error('unknown flags');
+ if(f>127)throw Error('unknown flags');
  s.configured=!!(f&1);s.armed=!!(f&2);s.storageFault=!!(f&4);s.pending=!!(f&8);
  s.display=r.u8();if(s.display>31)throw Error('invalid hit display');if(f&16){s.measured=r.u8();if(s.measured>31)throw Error('invalid measured mask');}
  for(const k of ['g','currentG','in','out','big','reg','at','art','rt','uncertainG'])s[k]=r.int();
  s.net=s.out-s.in;s.machine=r.str(80);s.manufacturer=r.str(80);
  s.manual=[];for(let i=0;i<6;i++){const label=r.str(24),color=r.u8(),value=r.u32();if(color>11)throw Error('invalid color');s.manual.push({label,color,value})}
  if(f&32){s.labelFlags=r.u8();s.choiceMask=r.u8();if(s.labelFlags>15||s.choiceMask>31||((s.choiceMask&3)===3&&((s.labelFlags&3)+((s.labelFlags>>2)&3)===3)))throw Error("invalid hit labels");}
+ if(f&64){s.activeMask=r.u8();if(s.activeMask>31)throw Error("invalid active mask");}
  r.end();return s
 }
 function decodeDetail(view,unit){
@@ -469,7 +475,8 @@ function graph(){
  ctx.strokeStyle=line;ctx.lineWidth=2;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(X(p.g),Y(p.net)):ctx.moveTo(X(p.g),Y(p.net)));ctx.stroke();
  ctx.fillText(fmt(first)+'G',45,h-3);ctx.textAlign='right';ctx.fillText(fmt(last)+'G',w-10,h-3);
 }
-function paintC3Signal(){const el=$("c3Signal"),age=received?Date.now()-received:Infinity;const live=connected&&age>=0&&age<=5000;const label=live?"本体と通信正常":"本体の応答なし";el.dataset.live=String(live);el.setAttribute("aria-label",label);el.title=label;}
+function bonusActiveMask(s,live){if(!live||!s?.configured||!s.armed||s.storageFault)return 0;if(s.activeMask!==undefined)return Number.isInteger(s.activeMask)&&s.activeMask>=0&&s.activeMask<=31?s.activeMask:0;const i=['B','R','AT','ART','RT'].indexOf(s.playing);return i<0?0:1<<i;}
+function paintC3Signal(){const el=$("c3Signal"),age=received?Date.now()-received:Infinity;const live=connected&&age>=0&&age<=5000;const label=live?"本体と通信正常":"本体の応答なし";el.dataset.live=String(live);el.setAttribute("aria-label",label);el.title=label;const active=bonusActiveMask(current,live);for(const [i,box] of [...document.querySelectorAll('#types>span')].entries())box.classList.toggle('bonus-active',!!(active&(1<<i)));}
 function render(){paintC3Signal();
  const s=current||{};$('machine').textContent=s.machine||'未接続';$('current').textContent=fmt(s.currentG);$('net').textContent=fmt(s.net);$('games').textContent=fmt(s.g);
  $('net').classList.toggle('positive',s.net>=0);$('net').classList.toggle('negative',s.net<0);
@@ -478,7 +485,7 @@ function render(){paintC3Signal();
  cards.forEach((c,i)=>{const a=s.manual?.[i];c.name.textContent=a?.label??'';c.name.title=a?.label||'名称を設定';c.plus.style.setProperty('--tone',a?colors[a.color]:'');c.plus.style.color=a&&[0,9,10,11].includes(a.color)?'white':'#101521';c.value.textContent=fmt(a?.value);ratio(c.p,odds(a?.value))});
  $('caption').textContent=['スランプグラフ','当選履歴','小役カウンター'][tab];$('next').textContent=['当選履歴へ ›','小役へ ›','グラフへ ›'][tab];['plot','bars','pads'].forEach((k,i)=>$(k).hidden=i!==tab);
  if(tab===0)graph();
- if(tab===1){$('bars').replaceChildren();for(const h of detail?.history||[]){const c=make('div',$('bars'));c.style.color=accents[['B','R','AT','ART','RT'].indexOf(h.kind)];for(let j=0;j<Math.max(1,Math.min(10,Math.ceil(h.g/100)));j++)make('i',c);make('b',c,hitLabel(h.kind,s));make('small',c,fmt(h.g)+'G');make('small',c,h.award===null?'—':(h.award>0?'+':'')+fmt(h.award)+'枚'+(h.live?'…':''),'award')}}
+ if(tab===1){const bars=$('bars');bars.replaceChildren();const shown=(detail?.history||[]).slice(-10).reverse();for(let i=shown.length;i<10;i++){const blank=make('div',bars);blank.className='history-empty';blank.setAttribute('aria-hidden','true');}for(const h of shown){const c=make('div',$('bars'));c.style.color=accents[['B','R','AT','ART','RT'].indexOf(h.kind)];for(let j=0;j<Math.max(1,Math.min(10,Math.ceil(h.g/100)));j++)make('i',c);make('b',c,hitLabel(h.kind,s));make('small',c,fmt(h.g)+'G');make('small',c,h.award===null?'—':(h.award>0?'+':'')+fmt(h.award)+'枚'+(h.live?'…':''),'award')}}
  $('foot').textContent=!connected?'Bluetooth未接続（表示は最終受信値）':tab===0?(detail?'本体の履歴から抽出・最大16点':'本体の履歴取得待ち'):tab===1?(detail?'本体の当選履歴・最大10件':'本体の履歴取得待ち'):'小役カウンター';paintLearn();paintControl();
 }
 
