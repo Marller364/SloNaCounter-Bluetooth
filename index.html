@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><link rel="manifest" href="manifest.webmanifest"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SloNaCounter Bluetooth</title><style>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SloNaCounter Bluetooth</title><style>
 :root{color-scheme:dark;font:16px system-ui;background:var(--bg,#101820);color:var(--text,#edf6f7)}body{margin:0 auto;padding:14px;max-width:760px}h1{font-size:18px;margin:0}header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}button,select,input{font:inherit;color:inherit;background:var(--field,#1b2d36);border:1px solid var(--border,#51747a);border-radius:10px;min-height:44px;padding:7px 12px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--focus,#63e7ca);outline-offset:2px}#machine{width:100%;text-align:left;font-weight:700;margin-bottom:12px}.tiles,.small{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tiles button{min-width:0;padding:14px 5px}.tiles small{display:block;color:var(--muted,#b2c2ca);font-size:.72rem;margin-top:2px}.tiles strong{display:block;font-size:clamp(24px,8vw,62px);overflow-wrap:anywhere}.small{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}.small div{padding:8px;background:var(--field,#1b2d36);border-radius:8px;text-align:center}.small strong{display:block;font-size:25px}dialog{box-sizing:border-box;width:min(94vw,560px);max-height:90dvh;color:inherit;background:var(--dialog,#17242d);border:1px solid var(--border,#51747a);border-radius:12px;padding:16px}dialog::backdrop{background:#000a}dialog h2{font-size:19px;margin:0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}.stack{display:grid;gap:8px;margin-top:12px}.stack select,.stack input{box-sizing:border-box;width:100%}.muted{color:var(--muted,#b2c2ca)}.warn{color:var(--warning,#ffd178)}fieldset{min-width:0;border:1px solid var(--border,#51747a);border-radius:10px}label{display:block}pre{white-space:pre-wrap;word-break:break-all}.positive{color:var(--positive,#79ead3)}.negative{color:var(--negative,#ffc28e)}h3{font-size:16px}#channels label{display:grid;grid-template-columns:1fr minmax(120px,1fr);align-items:center;gap:8px;margin:7px 0}[hidden]{display:none!important}
 
 *{box-sizing:border-box}
@@ -232,11 +232,12 @@ html[data-font]:not([data-font=normal]):not([data-font=mono]) .odds-slash{top:-.
 #wizardMethodNote,#wizardBasic{display:none!important}#setupStatus:empty{display:none}#setup[data-first] #pinsNow{display:none!important}#setup[data-first] #setupData{gap:6px}#setup[data-first] #channels label{margin:5px 0}
 #btStatus:empty{display:none}
 #setup[data-first] #setupHeader form{display:none}#setup[data-first] #wizardSetupBack{width:auto;margin:0;padding:4px 8px}#setup[data-first] #setupData{margin-top:4px;gap:5px}#setup[data-first] #customBox{margin-top:0}#setup[data-first] #channels label{margin:3px 0}
-#setup[data-method=current] #wizardAssist,#setup[data-method=simple] #bigLabel,#setup[data-method=simple] #regLabel,#setup[data-method=simple] #wizardAssist{display:none!important}
+#setup[data-method=simple] #bigLabel,#setup[data-method=simple] #regLabel,#setup[data-method=simple] #wizardAssist{display:none!important}.bleFlow{display:grid;gap:8px}.bleFlow section{border:1px solid var(--edge,#40566a);padding:8px;border-radius:6px}.bleFlow section p{margin:5px 0;font-size:12px;line-height:1.42}.bleFlow section button{min-height:38px}.bleFlow #bleFlowSteps{display:grid;gap:8px}.bleFlow [hidden]{display:none!important}.bleFlow button[aria-pressed="true"]{outline:2px solid var(--accent,#7bc8ed);outline-offset:-2px}.bleFlow #blePair{font-size:12px;margin-left:5px}.bleFlow #blePairInfo{user-select:text;overflow-wrap:anywhere}.bleFlow #bleBluefy,.bleFlow #bleOpen{width:100%}#networkWizard,#networkInstall{width:min(94vw,520px);max-height:88dvh;overflow:auto}#networkWizard [hidden],#networkInstall [hidden]{display:none!important}#networkWizard input,#networkWizard select{width:100%;max-width:100%;box-sizing:border-box}#networkWizard a{color:var(--accent);overflow-wrap:anywhere}
+
 .tiles button:disabled{opacity:1;cursor:default}#types{display:flex;gap:1px}#types>span{flex:1}#pads .pad label{padding:2px}#pads .keys button{touch-action:manipulation}#controlNotice{margin:0;min-height:0;font-size:11px}#controlNotice:empty,.controlNotice:empty{display:none}#deck:has(#pads:not([hidden])) #foot{display:none}body:has(#controlNotice:not(:empty)) #layout{height:calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0}body:has(#controlNotice:not(:empty)):has(#bleLearnControls:not([hidden])) #layout{height:calc(100dvh - 142px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0}#bleEdit,#bleSettings,#bleDataDialog,#bleConfirm{max-height:90dvh;overflow:auto}#bleSettings button,#bleDataDialog button,#bleConfirm button{display:block;width:100%;margin:5px 0}#bleEdit select,#bleSettings select{width:100%}#connection a{display:block;padding:12px;color:var(--accent)}#connection select{width:100%}#bleLearnControls{font-size:12px;margin:2px 0 4px}#bleLearnControls button{font-size:12px;min-height:32px;padding:3px 8px}.bleLearnChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.bleLearnChoices button{font-size:19px;font-weight:bold;color:var(--hitB);border-color:currentColor}.bleLearnChoices [data-op="2"]{color:var(--hitR)}.bleLearnChoices [data-op="3"],.bleLearnChoices [data-op="4"]{color:var(--hitAT)}.bleLearnChoices [data-op="5"]{color:var(--hitRT)}#bleLearnStatus{flex:1;min-width:0}body:has(#bleLearnControls:not([hidden])) #layout{height:calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}</style><body>
 <header><h1>SloNaCounter</h1><strong id="machine">未接続</strong><button id="link" type="button">接続設定<span id="c3Signal" class="c3-signal" role="img" aria-label="本体の応答待ち" title="本体の応答待ち"></span></button></header>
 <p class="muted" id="stateMessage" role="status">Bluetooth閲覧・簡単セットアップ対応</p>
-<p class="muted" id="controlNotice" role="status"></p><div id="bleLearnControls" class="row spread" hidden><b id="bleLearnStatus">簡単セットアップ</b><div class="row"><button id="bleLearnReview" hidden type="button">当選を選ぶ</button><button id="bleLearnEnd" type="button">簡単設定を終了</button></div></div>
+<p class="muted" id="controlNotice" role="status"></p><div id="bleLearnControls" class="row spread" hidden><b id="bleLearnStatus">簡単セットアップ</b><div class="row"><button id="bleLearnReview" hidden type="button">当選を選ぶ</button></div></div>
 <dialog id="bleLearnDialog" aria-labelledby="bleLearnTitle"><h2 id="bleLearnTitle">何が当たった？</h2><p id="bleLearnNote" role="status"></p><label id="bleSignalGroup" hidden style="display:block;margin:10px 0">信号の出方<select id="bleSignalMode" style="width:100%;font-size:14px;min-height:42px"><option value="0">終了まで続く（当り＋区間）</option><option value="4">当った時だけ（回数のみ）</option><option value="5">作動中だけ（回数を増やさない）</option><option value="7">疑似ボーナス（G数を加算）</option><option value="8">短い途切れを継続扱い（3秒）</option><option value="9">セット継続通知（初当りに含めない）</option></select></label><div id="bleLearnChoices" class="bleLearnChoices"><button type="button" data-op="1">BIG</button><button type="button" data-op="2">REG</button><button type="button" data-op="3">AT</button><button type="button" data-op="4">ART</button><button type="button" data-op="5">RT</button></div><button id="bleLearnIgnore" hidden type="button">使わない信号</button><button id="bleLearnLater" type="button">あとで選ぶ</button></dialog>
 <div id="layout"><div id="stats"><div class="tiles"><button disabled id="bleSetting"><span>現在ゲーム数</span><strong id="current">—</strong></button><button disabled id="bleData"><span>差枚数</span><strong id="net">—</strong></button></div><div id="types"></div><div class="small"><div>総ゲーム数<strong id="games">—</strong></div><div>機械割<strong id="rate">—</strong></div><div>BR合算<strong id="sum">—</strong></div></div></div><section id="deck"><div class="row spread" id="deckHeader"><b id="caption">スランプグラフ</b><button id="next" type="button">当選履歴へ ›</button></div><canvas id="plot" width="640" height="240"></canvas><div id="bars" hidden></div><div id="pads" hidden></div><div id="foot">本体との接続待ち</div></section></div>
 <dialog id="bleEdit"><h2>小役の設定</h2><label>名称 <input id="bleName" maxlength="24"></label><label>色 <select id="bleColor"></select></label><div class="row"><button id="bleEditSave" type="button">保存</button><button type="button" data-close="bleEdit">閉じる</button></div><p class="controlNotice muted" role="status"></p></dialog>
@@ -274,12 +275,13 @@ function header(r,magic,unit){
 }
 function decodeStats(view,unit){
  const r=reader(view),s=header(r,'SLB2',unit),f=r.u8();
- if(f>31)throw Error('unknown flags');
+ if(f>63)throw Error('unknown flags');
  s.configured=!!(f&1);s.armed=!!(f&2);s.storageFault=!!(f&4);s.pending=!!(f&8);
  s.display=r.u8();if(s.display>31)throw Error('invalid hit display');if(f&16){s.measured=r.u8();if(s.measured>31)throw Error('invalid measured mask');}
  for(const k of ['g','currentG','in','out','big','reg','at','art','rt','uncertainG'])s[k]=r.int();
  s.net=s.out-s.in;s.machine=r.str(80);s.manufacturer=r.str(80);
  s.manual=[];for(let i=0;i<6;i++){const label=r.str(24),color=r.u8(),value=r.u32();if(color>11)throw Error('invalid color');s.manual.push({label,color,value})}
+ if(f&32){s.labelFlags=r.u8();s.choiceMask=r.u8();if(s.labelFlags>15||s.choiceMask>31||((s.choiceMask&3)===3&&((s.labelFlags&3)+((s.labelFlags>>2)&3)===3)))throw Error("invalid hit labels");}
  r.end();return s
 }
 function decodeDetail(view,unit){
@@ -446,6 +448,7 @@ const via=Transport.parse(location.hash),handoffUnit=via.unit;
 
 const $=x=>document.getElementById(x),fmt=x=>Number.isSafeInteger(x)?x.toLocaleString('ja-JP'):'—';
 const kinds=['big','reg','at','art','rt'],accents=['var(--hitB)','var(--hitR)','var(--hitAT)','var(--hitART)','var(--hitRT)'];
+function hitLabel(k,s=current){return k==='B'?['BIG','初当り','ボーナス','REG'][(s?.labelFlags??0)&3]:k==='R'?['REG','ボーナス','初当り','BIG'][((s?.labelFlags??0)>>2)&3]:k;}
 const colors=['#14161f','#f3f5f6','#ff5268','#42da99','#ffce41','#62b5ff','#ee86ce','#ff9347','#62dafa','#126247','#9c213a','#7846b9'];
 const make=(tag,parent,txt='',cls='')=>{const x=document.createElement(tag);x.textContent=txt;if(cls)x.className=cls;parent.appendChild(x);return x};
 let current=null,detail=null,tab=via.view,received=0,connected=false;
@@ -470,12 +473,12 @@ function paintC3Signal(){const el=$("c3Signal"),age=received?Date.now()-received
 function render(){paintC3Signal();
  const s=current||{};$('machine').textContent=s.machine||'未接続';$('current').textContent=fmt(s.currentG);$('net').textContent=fmt(s.net);$('games').textContent=fmt(s.g);
  $('net').classList.toggle('positive',s.net>=0);$('net').classList.toggle('negative',s.net<0);
- $('rate').textContent=s.configured&&!s.storageFault&&s.in>0?(100*s.out/s.in).toFixed(1)+'%':'—';ratio($('sum'),s.measured==null||(s.measured&3)===3?odds((s.big||0)+(s.reg||0)):'—');
- panes.forEach((p,i)=>{p.x.hidden=!((s.display??3)&1<<i);const measured=s.measured==null||!!(s.measured&(1<<i));p.n.textContent=measured?fmt(s[kinds[i]]):'—';ratio(p.p,measured?odds(s[kinds[i]]):'—')});
- cards.forEach((c,i)=>{const a=s.manual?.[i];c.name.textContent=a?.label||'—';c.plus.style.setProperty('--tone',a?colors[a.color]:'');c.plus.style.color=a&&[0,9,10,11].includes(a.color)?'white':'#101521';c.value.textContent=fmt(a?.value);ratio(c.p,odds(a?.value))});
+ $('rate').textContent=s.configured&&!s.storageFault&&s.in>0?(100*s.out/s.in).toFixed(1)+'%':'—';$('sum').previousSibling.textContent=s.labelFlags?'合算':'BR合算';ratio($('sum'),!s.labelFlags&&(s.measured==null||(s.measured&3)===3)?odds((s.big||0)+(s.reg||0)):'—');
+ panes.forEach((p,i)=>{p.x.firstChild.textContent=hitLabel(['B','R','AT','ART','RT'][i],s);p.x.hidden=!((s.display??3)&1<<i);const measured=s.measured==null||!!(s.measured&(1<<i));p.n.textContent=measured?fmt(s[kinds[i]]):'—';ratio(p.p,measured?odds(s[kinds[i]]):'—')});
+ cards.forEach((c,i)=>{const a=s.manual?.[i];c.name.textContent=a?.label??'';c.name.title=a?.label||'名称を設定';c.plus.style.setProperty('--tone',a?colors[a.color]:'');c.plus.style.color=a&&[0,9,10,11].includes(a.color)?'white':'#101521';c.value.textContent=fmt(a?.value);ratio(c.p,odds(a?.value))});
  $('caption').textContent=['スランプグラフ','当選履歴','小役カウンター'][tab];$('next').textContent=['当選履歴へ ›','小役へ ›','グラフへ ›'][tab];['plot','bars','pads'].forEach((k,i)=>$(k).hidden=i!==tab);
  if(tab===0)graph();
- if(tab===1){$('bars').replaceChildren();for(const h of detail?.history||[]){const c=make('div',$('bars'));c.style.color=accents[['B','R','AT','ART','RT'].indexOf(h.kind)];for(let j=0;j<Math.max(1,Math.min(10,Math.ceil(h.g/100)));j++)make('i',c);make('b',c,h.kind);make('small',c,fmt(h.g)+'G');make('small',c,h.award===null?'—':(h.award>0?'+':'')+fmt(h.award)+'枚'+(h.live?'…':''),'award')}}
+ if(tab===1){$('bars').replaceChildren();for(const h of detail?.history||[]){const c=make('div',$('bars'));c.style.color=accents[['B','R','AT','ART','RT'].indexOf(h.kind)];for(let j=0;j<Math.max(1,Math.min(10,Math.ceil(h.g/100)));j++)make('i',c);make('b',c,hitLabel(h.kind,s));make('small',c,fmt(h.g)+'G');make('small',c,h.award===null?'—':(h.award>0?'+':'')+fmt(h.award)+'枚'+(h.live?'…':''),'award')}}
  $('foot').textContent=!connected?'Bluetooth未接続（表示は最終受信値）':tab===0?(detail?'本体の履歴から抽出・最大16点':'本体の履歴取得待ち'):tab===1?(detail?'本体の当選履歴・最大10件':'本体の履歴取得待ち'):'小役カウンター';paintLearn();paintControl();
 }
 
@@ -488,13 +491,13 @@ function paintLearn(){
  if(!available)return;
  const phase=['通常','BIG','REG','AT','ART','RT'][q.playing],pins=['③','④','⑤','⑦'].filter((_,i)=>q.mask&(1<<i)).join(''),remain=q.off?Math.max(0,Math.ceil((q.remaining-age)/1000)):0;
  $('bleLearnStatus').textContent=q.pending?pins+(q.off?' OFF / '+remain+'秒':' ON'):phase==='通常'?'簡単設定 · 信号待ち':phase+'中';
- $('bleLearnEnd').disabled=!q.end||learnSending||!q.ticket;
+
  $('bleLearnReview').hidden=!q.pending||!q.ticket||popup.open;
- $('bleLearnReview').disabled=learnSending||q.off&&!remain;
+ $('bleLearnReview').disabled=learnSending||q.off&&!remain&&!q.smart;
  $('bleLearnTitle').textContent=q.off?pins+' OFF · 残り '+remain+'秒':pins+' ON　何が当たった？';
  $('bleLearnNote').textContent=learnSending?'本体への登録結果を確認中…':learnMessage||(q.off?'10秒以内に当選を選択してください。':'実機の表示に合わせて選択してください。');
- for(const b of $('bleLearnChoices').children)b.disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain||q.smart&&(mode===7&&Number(b.dataset.op)>2||[8,9].includes(mode)&&Number(b.dataset.op)<=2);$('bleLearnIgnore').disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain;
- if(q.pending&&q.ticket&&(!q.off||remain)&&!popup.open&&learnDeferred!==q.ticket&&!document.querySelector('dialog[open]'))popup.showModal();
+ for(const b of $('bleLearnChoices').children){const i=Number(b.dataset.op)-1;b.hidden=!((current?.choiceMask??31)&1<<i);b.textContent=hitLabel(['B','R','AT','ART','RT'][i],current);b.disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain&&!q.smart||q.smart&&(mode===7&&Number(b.dataset.op)>2||[8,9].includes(mode)&&Number(b.dataset.op)<=2);}$('bleLearnIgnore').disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain&&!q.smart;
+ if(q.pending&&q.ticket&&(!q.off||remain||q.smart)&&!popup.open&&learnDeferred!==q.ticket&&!document.querySelector('dialog[open]'))popup.showModal();
 }
 async function chooseLearn(op,mode=0){
  if(learnSending||!learn)return;const q=learn;learnSending=true;learnMessage='';paintLearn();try{await client.sendLearning(op,q,mode);learnMessage='登録しました。'}catch(e){learnMessage=e.message||'反映を確認できません。';}finally{learnSending=false;paintLearn();if(learnMessage&&!$('bleLearnDialog').open)$('stateMessage').textContent=learnMessage;}
@@ -502,7 +505,7 @@ async function chooseLearn(op,mode=0){
 $('bleLearnLater').onclick=()=>{learnDeferred=learn?.ticket||0n;$('bleLearnDialog').close();paintLearn()};
 $('bleLearnDialog').oncancel=e=>{e.preventDefault();$('bleLearnLater').click()};
 $('bleLearnReview').onclick=()=>{learnDeferred=0n;paintLearn()};
-$('bleLearnEnd').onclick=()=>chooseLearn(6);
+
 for(const b of $('bleLearnChoices').children)b.onclick=()=>chooseLearn(Number(b.dataset.op),learn?.smart?Number($('bleSignalMode').value):0);
 $('bleSignalMode').onchange=paintLearn;$('bleLearnIgnore').onclick=()=>chooseLearn(7,6);
 
@@ -522,7 +525,7 @@ function paintControl(){
 }
 function openEdit(i){if(!writable())return;editIndex=i;dialogContext={...control};const v=current.manual[i];$('bleName').value=v.label;$('bleColor').replaceChildren();for(const [key,name] of Object.entries(colorNames)){const o=make('option',$('bleColor'),name);o.value=key;}if(!Object.hasOwn(colorNames,v.color)){const o=make('option',$('bleColor'),'現在の色');o.value=v.color;}$('bleColor').value=String(v.color);$('bleEdit').showModal()}
 async function queueCount(op,index){
- if(!writable()||countQueue.length>=16)return;
+ if(!writable()||countQueue.length>=16||op===1&&!current?.manual?.[index]?.label)return;
  const scope={unit:control.unit,slot:control.slot};countQueue.push({op,index,...scope});
  if(draining){paintControl();return}draining=true;paintControl();
  try{while(countQueue.length){
@@ -550,7 +553,7 @@ $('bleSummary').onclick=()=>{if(!connected||!current)return;const data={format:'
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
 const label={connected:'Bluetooth接続中',connecting:'Bluetooth接続準備中',offline:'Bluetooth未接続・再接続待ち',manual:'Bluetooth機器選択が必要',unsupported:'このブラウザではBluetoothを利用できません',idle:'機器選択待ち'};
 const client=new BleClient({bt:navigator.bluetooth,secure:window.isSecureContext,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},onLearn:receiveLearn,onControl:receiveControl,onStatus:x=>{
- connected=x.kind==='connected';const stateNote=connected&&current?(current.storageFault?' / 本体保存異常':current.pending?' / 学習確認待ち':current.uncertainG?' / 未確定Gあり':!current.armed?' / 本体の計測停止中':''):'';const t=(label[x.kind]||x.kind)+(x.reason?' / '+x.reason:'')+stateNote+(received?' / 最終受信 '+new Date(received).toLocaleTimeString('ja-JP'):'');
+ connected=x.kind==='connected';const stateNote=connected&&current?(current.storageFault?' / 本体保存異常':current.pending?' / 学習確認待ち':current.uncertainG?' / 未確定Gあり':!current.armed?' / 本体の入力監視を確認':''):'';const t=(label[x.kind]||x.kind)+(x.reason?' / '+x.reason:'')+stateNote+(received?' / 最終受信 '+new Date(received).toLocaleTimeString('ja-JP'):'');
  $('stateMessage').textContent=t;$('bluetoothStatus').textContent=t;render()
 },onData:(s,d,t)=>{current=s;detail=d;received=t;connected=true;render()},onClear:()=>{current=null;detail=null;received=0;connected=false;render()}});
 $('next').onclick=()=>{tab=(tab+1)%3;render()};$('deckHeader').addEventListener('click',e=>{if(tab===2&&!e.target.closest('button,input,select')){tab=0;render()}});function wifiTarget(){const u=current?.unit||handoffUnit||client.saved?.unit||$('unit').value;if(!Transport.valid(u)||via.bad)return '';return Transport.wifi(u,tab)}
@@ -568,4 +571,4 @@ window.addEventListener('hashchange',()=>{++client.epoch;client.disconnect();loc
 setInterval(()=>{if(received&&Date.now()-received>5000&&connected){connected=false;$('stateMessage').textContent='受信保留 / 最終受信 '+new Date(received).toLocaleTimeString('ja-JP');render()}paintLearn();paintControl();if(!via.bad&&(!handoffUnit||!client.saved||client.saved.unit===handoffUnit))client.tick()},1000);
 document.addEventListener("visibilitychange",paintC3Signal);
 window.addEventListener('resize',()=>{if(tab===0)graph()});render();if(document.fonts)document.fonts.ready.then(render);
-</script><script>if(location.protocol==="https:"&&location.hostname==="marller364.github.io"&&location.pathname.startsWith("/SloNaCounter-Bluetooth/")&&"serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{})}</script></body></html>
+</script></body></html>
