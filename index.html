@@ -238,7 +238,7 @@ html[data-font]:not([data-font=normal]):not([data-font=mono]) .odds-slash{top:-.
 <header><h1>SloNaCounter</h1><strong id="machine">未接続</strong><button id="link" type="button">接続設定<span id="c3Signal" class="c3-signal" role="img" aria-label="本体の応答待ち" title="本体の応答待ち"></span></button></header>
 <p class="muted" id="stateMessage" role="status">Bluetooth閲覧・簡単セットアップ対応</p>
 <p class="muted" id="controlNotice" role="status"></p><div id="bleLearnControls" class="row spread" hidden><b id="bleLearnStatus">簡単セットアップ</b><div class="row"><button id="bleLearnReview" hidden type="button">当選を選ぶ</button></div></div>
-<dialog id="bleLearnDialog" aria-labelledby="bleLearnTitle"><h2 id="bleLearnTitle">何が当たった？</h2><p id="bleLearnNote" role="status"></p><label id="bleSignalGroup" hidden style="display:block;margin:10px 0">信号の出方<select id="bleSignalMode" style="width:100%;font-size:14px;min-height:42px"><option value="0">終了まで続く（当り＋区間）</option><option value="4">当った時だけ（回数のみ）</option><option value="5">作動中だけ（回数を増やさない）</option><option value="7">疑似ボーナス（G数を加算）</option><option value="8">短い途切れを継続扱い（3秒）</option><option value="9">セット継続通知（初当りに含めない）</option></select></label><div id="bleLearnChoices" class="bleLearnChoices"><button type="button" data-op="1">BIG</button><button type="button" data-op="2">REG</button><button type="button" data-op="3">AT</button><button type="button" data-op="4">ART</button><button type="button" data-op="5">RT</button></div><button id="bleLearnIgnore" hidden type="button">使わない信号</button><button id="bleLearnLater" type="button">あとで選ぶ</button></dialog>
+<dialog id="bleLearnDialog" aria-labelledby="bleLearnTitle"><h2 id="bleLearnTitle">何が当たった？</h2><p id="bleLearnNote" role="status"></p><label id="bleSignalGroup" hidden style="display:block;margin:10px 0">信号の出方<select id="bleSignalMode" style="width:100%;font-size:14px;min-height:42px"><option value="0">終了まで続く（当り＋区間）</option><option value="4">当った時だけ（回数のみ）</option><option value="5">作動中だけ（回数を増やさない）</option><option value="7">疑似ボーナス（G数を加算）</option><option value="8">短い途切れを継続扱い（3秒）</option><option value="9">セット継続通知（初当りに含めない）</option></select></label><div id="bleLearnChoices" class="bleLearnChoices"><button type="button" data-op="1">BIG</button><button type="button" data-op="2">REG</button><button type="button" data-op="3">AT</button><button type="button" data-op="4">ART</button><button type="button" data-op="5">RT</button></div><fieldset id="bleAssistOptions" hidden><legend id="bleAssistTitle">当たりの記録</legend><label><input type="checkbox" id="bleResetG">現在G数をリセットする</label><label><input type="checkbox" id="bleHistory">当選履歴に追加する</label><button type="button" id="bleAssistApply">登録する</button></fieldset><button id="bleLearnIgnore" hidden type="button">使わない信号</button><button id="bleLearnLater" type="button">あとで選ぶ</button></dialog>
 <div id="layout"><div id="stats"><div class="tiles"><button disabled id="bleSetting"><span>現在ゲーム数</span><strong id="current">—</strong></button><button disabled id="bleData"><span>差枚数</span><strong id="net">—</strong></button></div><div id="types"></div><div class="small"><div>総ゲーム数<strong id="games">—</strong></div><div>機械割<strong id="rate">—</strong></div><div>BR合算<strong id="sum">—</strong></div></div></div><section id="deck"><div class="row spread" id="deckHeader"><b id="caption">スランプグラフ</b><button id="next" type="button">当選履歴へ ›</button></div><canvas id="plot" width="640" height="240"></canvas><div id="bars" hidden></div><div id="pads" hidden></div><div id="foot">本体との接続待ち</div></section></div>
 <dialog id="bleEdit"><h2>小役の設定</h2><label>名称 <input id="bleName" maxlength="24"></label><label>色 <select id="bleColor"></select></label><div class="row"><button id="bleEditSave" type="button">保存</button><button type="button" data-close="bleEdit">閉じる</button></div><p class="controlNotice muted" role="status"></p></dialog>
 <dialog id="bleSettings"><h2>表示・簡単設定</h2><label>当選表示 <select id="bleDisplay"><option value="0">自動</option><option value="3">BIG / REG</option><option value="7">BIG / REG / AT</option><option value="11">BIG / REG / ART</option><option value="19">BIG / REG / RT</option><option value="4">AT</option><option value="8">ART</option><option value="16">RT</option></select></label><button id="bleDisplaySave" type="button">表示を保存</button><button id="bleLearnStart" type="button">簡単セットアップを開始</button><button type="button" data-close="bleSettings">閉じる</button><p class="controlNotice muted" role="status"></p></dialog>
@@ -298,10 +298,10 @@ function decodeLearn(v,unit){
  const ascii=String.fromCharCode(...new Uint8Array(v.buffer,v.byteOffset,8));if(ascii!=='SLQ1'+unit)throw Error('unexpected learning unit');
  const slot=v.getUint8(8),f=v.getUint8(9),mask=v.getUint8(10),playing=v.getUint8(11),ticket=v.getBigUint64(12,true),remaining=v.getUint32(20,true),ack=v.getBigUint64(24,true),result=v.getUint8(32);
  const active=!!(f&1),pending=!!(f&2),off=!!(f&4),end=!!(f&8);
- if(slot<1||slot>8||f>31||playing>5||mask>15||remaining>10000||result>3||(!result)!==(ack===0n)||pending&&!active||off&&!pending||end&&(!active||pending||playing!==0)||pending!==(mask>0)||(!off&&remaining!==0)||(!pending&&!end&&ticket!==0n)||end&&!ticket)throw Error('invalid learning state');
- return {unit,slot,active,pending,off,end,mask,playing,ticket,remaining,ack,result,smart:!!(f&16)};
+ if(slot<1||slot>8||f>63||playing>5||mask>15||remaining>10000||result>3||(!result)!==(ack===0n)||pending&&!active||off&&!pending||end&&(!active||pending||playing!==0)||pending!==(mask>0)||(!off&&remaining!==0)||(!pending&&!end&&ticket!==0n)||end&&!ticket)throw Error('invalid learning state');
+ return {unit,slot,active,pending,off,end,mask,playing,ticket,remaining,ack,result,smart:!!(f&16),auto:!!(f&32)};
 }
-function encodeLearn(q,op,mode=0){if(!q||!UNIT.test(q.unit)||q.slot<1||q.slot>8||q.ticket===0n||!Number.isInteger(op)||!((q.pending&&q.mask>=1&&q.mask<=15&&((op>=1&&op<=5&&(mode===0||q.smart&&(mode===3||mode===4||mode===5||mode===7&&op<=2||(mode===8||mode===9)&&op>=3)))||q.smart&&op===7&&mode===6))||(q.end&&op===6&&q.mask===0&&mode===0)))throw Error('invalid learning request');const b=new Uint8Array(20),v=new DataView(b.buffer);for(const [i,c] of [...('SLW1'+q.unit)].entries())b[i]=c.charCodeAt(0);v.setBigUint64(8,q.ticket,true);b[16]=q.slot;b[17]=op;b[18]=q.mask;b[19]=mode;return b;}
+function encodeLearn(q,op,mode=0){if(!q||!UNIT.test(q.unit)||q.slot<1||q.slot>8||q.ticket===0n||!Number.isInteger(op)||!((q.pending&&q.mask>=1&&q.mask<=15&&((op>=1&&op<=5&&(mode===0||q.smart&&(mode===3||mode===4||mode===5||mode===7&&op<=2||(mode===8||mode===9)&&op>=3||q.auto&&mode>=10&&mode<=13&&(op>=3||mode===13))))||q.smart&&op===7&&mode===6))||(q.end&&op===6&&q.mask===0&&mode===0)))throw Error('invalid learning request');const b=new Uint8Array(20),v=new DataView(b.buffer);for(const [i,c] of [...('SLW1'+q.unit)].entries())b[i]=c.charCodeAt(0);v.setBigUint64(8,q.ticket,true);b[16]=q.slot;b[17]=op;b[18]=q.mask;b[19]=mode;return b;}
 
 const CONTROL_STATE='70c17326-fdaa-4ea6-99ac-4704d434f605',CONTROL_CMD='70c17327-fdaa-4ea6-99ac-4704d434f605';
 function decodeControl(v,unit){
@@ -396,7 +396,7 @@ class BleClient{
  }
  async sendLearning(op,shown,mode=0){
   if(this.busy)throw Error('通信中です。もう一度タップしてください。');
-  const q=this.learnData,t=this.now();if(!this.saved||!this.device?.gatt?.connected||!this.learnCommand||!q||!shown||q.ticket!==shown.ticket||q.slot!==shown.slot||q.unit!==shown.unit||t-this.learnAt<0||t-this.learnAt>3000||q.off&&q.remaining<=t-this.learnAt)throw Error('信号の状態が変化しました。最新の表示を確認してください。');
+  const q=this.learnData,t=this.now();if(!this.saved||!this.device?.gatt?.connected||!this.learnCommand||!q||!shown||q.ticket!==shown.ticket||q.slot!==shown.slot||q.unit!==shown.unit||t-this.learnAt<0||t-this.learnAt>3000||q.off&&!q.smart&&q.remaining<=t-this.learnAt)throw Error('信号の状態が変化しました。最新の表示を確認してください。');
   const bytes=encodeLearn(q,op,mode),e=this.epoch;this.busy=true;
   try {
    const ch=this.learnCommand,send=typeof ch.writeValueWithResponse==='function'?ch.writeValueWithResponse.bind(ch):typeof ch.writeValue==='function'?ch.writeValue.bind(ch):null;
@@ -482,12 +482,12 @@ function render(){paintC3Signal();
  $('foot').textContent=!connected?'Bluetooth未接続（表示は最終受信値）':tab===0?(detail?'本体の履歴から抽出・最大16点':'本体の履歴取得待ち'):tab===1?(detail?'本体の当選履歴・最大10件':'本体の履歴取得待ち'):'小役カウンター';paintLearn();paintControl();
 }
 
-let learn=null,learnAt=0,learnDeferred=0n,learnSending=false,learnMessage='';
-function receiveLearn(q,t){if(q?.ticket!==learn?.ticket){learnDeferred=0n;learnMessage='';$('bleSignalMode').value=q?.off?'4':'0'}learn=q;learnAt=t;paintLearn();}
+let learn=null,learnAt=0,learnDeferred=0n,learnSending=false,learnMessage='',selectedBleAssist=0;
+function receiveLearn(q,t){if(q?.ticket!==learn?.ticket){learnDeferred=0n;learnMessage='';selectedBleAssist=0;$('bleResetG').checked=$('bleHistory').checked=false;$('bleSignalMode').value=q?.off?'4':'0'}learn=q;learnAt=t;paintLearn();}
 function paintLearn(){
  const q=learn,age=Date.now()-learnAt,available=!!(connected&&q&&q.slot===current?.slot&&age>=0&&age<=3000&&q.active);
  $('bleLearnControls').hidden=!available;
- const popup=$('bleLearnDialog');$('bleSignalGroup').hidden=!q?.smart;$('bleLearnIgnore').hidden=!q?.smart;const mode=Number($('bleSignalMode').value);if(!available||!q.pending){if(popup.open)popup.close();learnDeferred=0n;}
+ const popup=$('bleLearnDialog');$('bleSignalGroup').hidden=!q?.smart||q.auto;$('bleAssistOptions').hidden=!(available&&q.pending&&q.auto&&selectedBleAssist);$('bleAssistApply').disabled=learnSending||!q?.ticket;if(selectedBleAssist)$('bleAssistTitle').textContent=['','','','AT','ART','RT'][selectedBleAssist]+' の記録方法';$('bleLearnIgnore').hidden=!q?.smart;const mode=Number($('bleSignalMode').value);if(!available||!q.pending){if(popup.open)popup.close();learnDeferred=0n;}
  if(!available)return;
  const phase=['通常','BIG','REG','AT','ART','RT'][q.playing],pins=['③','④','⑤','⑦'].filter((_,i)=>q.mask&(1<<i)).join(''),remain=q.off?Math.max(0,Math.ceil((q.remaining-age)/1000)):0;
  $('bleLearnStatus').textContent=q.pending?pins+(q.off?' OFF / '+remain+'秒':' ON'):phase==='通常'?'簡単設定 · 信号待ち':phase+'中';
@@ -496,7 +496,7 @@ function paintLearn(){
  $('bleLearnReview').disabled=learnSending||q.off&&!remain&&!q.smart;
  $('bleLearnTitle').textContent=q.off?pins+' OFF · 残り '+remain+'秒':pins+' ON　何が当たった？';
  $('bleLearnNote').textContent=learnSending?'本体への登録結果を確認中…':learnMessage||(q.off?'10秒以内に当選を選択してください。':'実機の表示に合わせて選択してください。');
- for(const b of $('bleLearnChoices').children){const i=Number(b.dataset.op)-1;b.hidden=!((current?.choiceMask??31)&1<<i);b.textContent=hitLabel(['B','R','AT','ART','RT'][i],current);b.disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain&&!q.smart||q.smart&&(mode===7&&Number(b.dataset.op)>2||[8,9].includes(mode)&&Number(b.dataset.op)<=2);}$('bleLearnIgnore').disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain&&!q.smart;
+ for(const b of $('bleLearnChoices').children){const i=Number(b.dataset.op)-1;b.hidden=!((current?.choiceMask??31)&1<<i);b.textContent=hitLabel(['B','R','AT','ART','RT'][i],current);b.disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain&&!q.smart||q.smart&&!q.auto&&(mode===7&&Number(b.dataset.op)>2||[8,9].includes(mode)&&Number(b.dataset.op)<=2);}$('bleLearnIgnore').disabled=learnSending||!q.ticket||!q.pending||q.off&&!remain&&!q.smart;
  if(q.pending&&q.ticket&&(!q.off||remain||q.smart)&&!popup.open&&learnDeferred!==q.ticket&&!document.querySelector('dialog[open]'))popup.showModal();
 }
 async function chooseLearn(op,mode=0){
@@ -506,7 +506,8 @@ $('bleLearnLater').onclick=()=>{learnDeferred=learn?.ticket||0n;$('bleLearnDialo
 $('bleLearnDialog').oncancel=e=>{e.preventDefault();$('bleLearnLater').click()};
 $('bleLearnReview').onclick=()=>{learnDeferred=0n;paintLearn()};
 
-for(const b of $('bleLearnChoices').children)b.onclick=()=>chooseLearn(Number(b.dataset.op),learn?.smart?Number($('bleSignalMode').value):0);
+for(const b of $('bleLearnChoices').children)b.onclick=()=>{const op=Number(b.dataset.op);if(!learn?.auto){chooseLearn(op,learn?.smart?Number($('bleSignalMode').value):0);return;}if(op>=3){selectedBleAssist=op;$('bleResetG').checked=$('bleHistory').checked=false;paintLearn();return;}selectedBleAssist=0;chooseLearn(op,13);};
+$('bleAssistApply').onclick=()=>{if(selectedBleAssist&&learn?.pending)chooseLearn(selectedBleAssist,10+($('bleResetG').checked?1:0)+($('bleHistory').checked?2:0));};
 $('bleSignalMode').onchange=paintLearn;$('bleLearnIgnore').onclick=()=>chooseLearn(7,6);
 
 let control=null,controlAt=0,controlSending=false,editIndex=0,dialogContext=null,countQueue=[],draining=false,controlMessage="";
