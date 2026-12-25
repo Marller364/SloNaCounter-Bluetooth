@@ -1,4 +1,4 @@
-const CACHE='slona-ble-viewer-r38';
+const CACHE='slona-ble-viewer-r41';
 const root=new URL('./',self.location.href).href;
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.add(root))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('slona-ble-viewer-')&&k!==CACHE).map(k=>caches.delete(k))))));

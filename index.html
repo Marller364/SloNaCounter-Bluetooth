@@ -332,7 +332,11 @@ class BleClient{
  forget(){++this.epoch;this.disconnect();this.saved=null;this.last=0;this.lastFrame=null;this.next=0;this.delay=1000;try{this.storage.removeItem(STORAGE)}catch{}this.onClear();this.status('idle')}
  remember(unit,id){this.saved={unit,id};try{this.storage.setItem(STORAGE,JSON.stringify(this.saved))}catch{}}
  async attach(d,unit,e){
-  this.check(e);if(!d||!d.gatt||typeof d.id!=='string'||!d.id||(d.name&&d.name!=='SloNa'+unit))throw Error('unexpected BLE device');
+  this.check(e);if(!d||!d.gatt||typeof d.id!=='string'||!d.id)throw Error('機器IDまたはGATT接続が取得できません');
+  const expected='SloNa'+unit;
+  // A one-character short advertisement is only a discovery hint, never unit authentication.
+  // The encrypted MITM-protected stats read below must match the full unit before displaying or enabling controls.
+  if(d.name&&d.name!==expected&&d.name!==expected.slice(0,-1))throw Error('機器名が一致しません（'+String(d.name).slice(0,48)+' / '+expected+'）');
   if(this.saved&&(this.saved.unit!==unit||this.saved.id!==d.id))throw Error('forget previous device before pairing a new one');
   if(this.pendingConnect)throw Error("Previous BLE connection attempt is still completing");
   this.disconnect();this.device=d;
@@ -408,7 +412,7 @@ class BleClient{
   if(!this.supported()){this.status('unsupported','BLE非対応のブラウザ');return false}
   this.busy=true;const e=++this.epoch;this.status('connecting','機器選択・ペアリング');
   try{
-   const d=await this.bt.requestDevice({filters:[{name:'SloNa'+unit,services:[SERVICE]}]});this.check(e);return await this.attach(d,unit,e)
+   const d=await this.bt.requestDevice({filters:[{name:'SloNa'+unit,services:[SERVICE]},{name:('SloNa'+unit).slice(0,-1),services:[SERVICE]}]});this.check(e);return await this.attach(d,unit,e)
   }catch(err){if(e===this.epoch){this.disconnect();this.failed(err?.message||'BLE connection failed')}return false}
   finally{this.busy=false}
  }
